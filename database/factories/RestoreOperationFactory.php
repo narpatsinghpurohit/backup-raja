@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Models\BackupOperation;
 use App\Models\Connection;
 use App\Models\RestoreOperation;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -22,6 +23,7 @@ class RestoreOperationFactory extends Factory
     public function definition(): array
     {
         return [
+            'user_id' => User::factory(),
             'backup_operation_id' => BackupOperation::factory()->completed(),
             'destination_connection_id' => Connection::factory()->mongodb(),
             'destination_config' => [

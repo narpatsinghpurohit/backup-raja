@@ -14,6 +14,7 @@ class RestoreService
     {
         // Create restore operation
         $operation = RestoreOperation::create([
+            'user_id' => auth()->id(),
             'backup_operation_id' => $backup->id,
             'destination_connection_id' => $destination->id,
             'destination_config' => $config,

@@ -19,6 +19,7 @@ class ConnectionService
 
         return DB::transaction(function () use ($data) {
             $connection = Connection::create([
+                'user_id' => auth()->id(),
                 'name' => $data['name'],
                 'type' => $data['type'],
                 'credentials' => $data['credentials'],
@@ -39,7 +40,7 @@ class ConnectionService
         // Handle Google Drive partial updates (folder_id only)
         if ($type === 'google_drive' && $newCredentials) {
             $existingCredentials = $connection->credentials;
-            
+
             // If tokens are empty, merge with existing credentials (folder-only update)
             if (empty($newCredentials['access_token']) && empty($newCredentials['refresh_token'])) {
                 $newCredentials = array_merge($existingCredentials, [
@@ -51,7 +52,7 @@ class ConnectionService
                 // Full credential update - validate
                 $shouldValidate = true;
             }
-            
+
             $data['credentials'] = $newCredentials;
         } elseif (isset($data['credentials'])) {
             $shouldValidate = true;
@@ -80,16 +81,16 @@ class ConnectionService
         $totalSourceBackups = $connection->sourceBackupOperations()->count();
         $totalDestinationBackups = $connection->destinationBackupOperations()->count();
         $totalRestores = $connection->restoreOperations()->count();
-        
+
         $totalOperations = $totalSourceBackups + $totalDestinationBackups + $totalRestores;
 
         if ($totalOperations > 0) {
             throw new \Exception(
-                "Cannot delete connection. This connection is referenced by {$totalOperations} backup/restore operation(s) in the database.\n\n" .
-                "To delete this connection, you would need to:\n" .
-                "1. Delete all backup operations using this connection, or\n" .
-                "2. Modify the database to allow cascade deletion\n\n" .
-                "For now, you can mark this connection as inactive instead of deleting it."
+                "Cannot delete connection. This connection is referenced by {$totalOperations} backup/restore operation(s) in the database.\n\n".
+                "To delete this connection, you would need to:\n".
+                "1. Delete all backup operations using this connection, or\n".
+                "2. Modify the database to allow cascade deletion\n\n".
+                'For now, you can mark this connection as inactive instead of deleting it.'
             );
         }
 
@@ -122,8 +123,8 @@ class ConnectionService
     {
         try {
             $validator = $this->validatorFactory->make($type);
-            
-            if (!$validator->validate($credentials)) {
+
+            if (! $validator->validate($credentials)) {
                 throw new \Exception("Invalid {$type} credentials");
             }
 
