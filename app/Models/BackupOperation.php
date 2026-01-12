@@ -13,6 +13,7 @@ class BackupOperation extends Model
     use HasFactory;
 
     protected $fillable = [
+        'user_id',
         'source_connection_id',
         'destination_connection_id',
         'backup_schedule_id',
@@ -36,6 +37,11 @@ class BackupOperation extends Model
         'is_deleted' => 'boolean',
         'deleted_at' => 'datetime',
     ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     public function sourceConnection(): BelongsTo
     {

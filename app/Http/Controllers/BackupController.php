@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\BackupOperation;
-use App\Models\Connection;
 use App\Services\BackupService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -17,19 +16,20 @@ class BackupController extends Controller
     public function index(Request $request)
     {
         $filters = $request->only(['status', 'source_connection_id', 'destination_connection_id', 'date_from', 'date_to', 'show_deleted']);
-        $backups = $this->backupService->getBackupHistory($filters, 15);
+        $backups = $this->backupService->getBackupHistory($request->user(), $filters, 15);
 
+        $userBackups = $request->user()->backupOperations();
         $stats = [
-            'total' => BackupOperation::notDeleted()->count(),
-            'successful' => BackupOperation::notDeleted()->where('status', 'completed')->count(),
-            'failed' => BackupOperation::notDeleted()->where('status', 'failed')->count(),
-            'running' => BackupOperation::notDeleted()->where('status', 'running')->count(),
-            'deleted' => BackupOperation::where('is_deleted', true)->count(),
+            'total' => (clone $userBackups)->notDeleted()->count(),
+            'successful' => (clone $userBackups)->notDeleted()->where('status', 'completed')->count(),
+            'failed' => (clone $userBackups)->notDeleted()->where('status', 'failed')->count(),
+            'running' => (clone $userBackups)->notDeleted()->where('status', 'running')->count(),
+            'deleted' => (clone $userBackups)->where('is_deleted', true)->count(),
         ];
 
-        // Get connections for filter dropdowns
-        $sources = Connection::whereIn('type', ['s3', 'mongodb'])->get(['id', 'name', 'type']);
-        $destinations = Connection::whereIn('type', ['s3_destination', 'google_drive', 'local_storage'])->get(['id', 'name', 'type']);
+        // Get user's connections for filter dropdowns
+        $sources = $request->user()->connections()->whereIn('type', ['s3', 'mongodb'])->get(['id', 'name', 'type']);
+        $destinations = $request->user()->connections()->whereIn('type', ['s3_destination', 'google_drive', 'local_storage'])->get(['id', 'name', 'type']);
 
         return Inertia::render('Backups/Index', [
             'backups' => $backups,
@@ -40,10 +40,10 @@ class BackupController extends Controller
         ]);
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        $sources = Connection::whereIn('type', ['s3', 'mongodb'])->get();
-        $destinations = Connection::whereIn('type', ['s3_destination', 'google_drive', 'local_storage'])->get();
+        $sources = $request->user()->connections()->whereIn('type', ['s3', 'mongodb'])->get();
+        $destinations = $request->user()->connections()->whereIn('type', ['s3_destination', 'google_drive', 'local_storage'])->get();
 
         return Inertia::render('Backups/Create', [
             'sources' => $sources,
@@ -59,8 +59,9 @@ class BackupController extends Controller
         ]);
 
         try {
-            $source = Connection::findOrFail($validated['source_connection_id']);
-            $destination = Connection::findOrFail($validated['destination_connection_id']);
+            // Ensure user owns these connections
+            $source = $request->user()->connections()->findOrFail($validated['source_connection_id']);
+            $destination = $request->user()->connections()->findOrFail($validated['destination_connection_id']);
 
             $operation = $this->backupService->initiateBackup($source, $destination);
 
@@ -73,6 +74,11 @@ class BackupController extends Controller
 
     public function show(BackupOperation $backup)
     {
+        // Ensure user owns this backup
+        if ($backup->user_id !== auth()->id()) {
+            abort(403);
+        }
+
         $backup->load(['sourceConnection', 'destinationConnection', 'logs', 'backupSchedule']);
 
         return Inertia::render('Backups/Show', [
@@ -82,8 +88,14 @@ class BackupController extends Controller
 
     public function pause(BackupOperation $backup)
     {
+        // Ensure user owns this backup
+        if ($backup->user_id !== auth()->id()) {
+            abort(403);
+        }
+
         try {
             $this->backupService->pauseBackup($backup);
+
             return back()->with('success', 'Backup paused');
         } catch (\Exception $e) {
             return back()->withErrors(['error' => $e->getMessage()]);
@@ -92,8 +104,14 @@ class BackupController extends Controller
 
     public function cancel(BackupOperation $backup)
     {
+        // Ensure user owns this backup
+        if ($backup->user_id !== auth()->id()) {
+            abort(403);
+        }
+
         try {
             $this->backupService->cancelBackup($backup);
+
             return back()->with('success', 'Backup cancelled');
         } catch (\Exception $e) {
             return back()->withErrors(['error' => $e->getMessage()]);
@@ -102,8 +120,14 @@ class BackupController extends Controller
 
     public function resume(BackupOperation $backup)
     {
+        // Ensure user owns this backup
+        if ($backup->user_id !== auth()->id()) {
+            abort(403);
+        }
+
         try {
             $this->backupService->resumeBackup($backup);
+
             return back()->with('success', 'Backup resumed');
         } catch (\Exception $e) {
             return back()->withErrors(['error' => $e->getMessage()]);
@@ -112,7 +136,12 @@ class BackupController extends Controller
 
     public function toggleProtection(BackupOperation $backup)
     {
-        $backup->update(['is_protected' => !$backup->is_protected]);
+        // Ensure user owns this backup
+        if ($backup->user_id !== auth()->id()) {
+            abort(403);
+        }
+
+        $backup->update(['is_protected' => ! $backup->is_protected]);
 
         $message = $backup->is_protected
             ? 'Backup protected from cleanup'

@@ -32,7 +32,7 @@ describe('Connection Index', function () {
     });
 
     it('lists all connections', function () {
-        $connections = Connection::factory()->count(3)->create();
+        $connections = Connection::factory()->count(3)->for($this->user)->create();
 
         $this->actingAs($this->user)
             ->get(route('connections.index'))
@@ -139,7 +139,7 @@ describe('Connection Create', function () {
 
 describe('Connection Edit', function () {
     it('renders the edit form', function () {
-        $connection = Connection::factory()->mongodb()->create();
+        $connection = Connection::factory()->mongodb()->for($this->user)->create();
 
         $this->actingAs($this->user)
             ->get(route('connections.edit', $connection))
@@ -152,7 +152,7 @@ describe('Connection Edit', function () {
     });
 
     it('updates a connection', function () {
-        $connection = Connection::factory()->mongodb()->create();
+        $connection = Connection::factory()->mongodb()->for($this->user)->create();
 
         $this->actingAs($this->user)
             ->put(route('connections.update', $connection), [
@@ -173,7 +173,7 @@ describe('Connection Edit', function () {
 
 describe('Connection Delete', function () {
     it('deletes a connection', function () {
-        $connection = Connection::factory()->mongodb()->create();
+        $connection = Connection::factory()->mongodb()->for($this->user)->create();
 
         $this->actingAs($this->user)
             ->delete(route('connections.destroy', $connection))
@@ -187,7 +187,7 @@ describe('Connection Delete', function () {
 
 describe('Connection Duplicate', function () {
     it('renders the duplicate form with pre-filled data', function () {
-        $connection = Connection::factory()->mongodb()->create([
+        $connection = Connection::factory()->mongodb()->for($this->user)->create([
             'name' => 'Original MongoDB',
         ]);
 

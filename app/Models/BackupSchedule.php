@@ -13,6 +13,7 @@ class BackupSchedule extends Model
     use HasFactory;
 
     protected $fillable = [
+        'user_id',
         'name',
         'source_connection_id',
         'destination_connection_id',
@@ -37,6 +38,11 @@ class BackupSchedule extends Model
         'retention_count' => 'integer',
         'retention_days' => 'integer',
     ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     public function sourceConnection(): BelongsTo
     {

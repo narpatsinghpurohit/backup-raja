@@ -17,7 +17,7 @@ class ConnectionController extends Controller
 
     public function index(Request $request)
     {
-        $connections = Connection::orderBy('created_at', 'desc')->get();
+        $connections = $request->user()->connections()->orderBy('created_at', 'desc')->get();
 
         return Inertia::render('Connections/Index', [
             'connections' => $connections,
@@ -95,6 +95,11 @@ class ConnectionController extends Controller
 
     public function edit(Connection $connection)
     {
+        // Ensure user owns this connection
+        if ($connection->user_id !== auth()->id()) {
+            abort(403);
+        }
+
         // Prepare credentials for display (mask sensitive fields)
         $credentials = $connection->credentials;
         $safeCredentials = [];
@@ -135,6 +140,11 @@ class ConnectionController extends Controller
 
     public function update(UpdateConnectionRequest $request, Connection $connection)
     {
+        // Ensure user owns this connection
+        if ($connection->user_id !== auth()->id()) {
+            abort(403);
+        }
+
         try {
             $this->connectionService->updateConnection($connection, $request->validated());
 
@@ -147,6 +157,11 @@ class ConnectionController extends Controller
 
     public function duplicate(Connection $connection)
     {
+        // Ensure user owns this connection
+        if ($connection->user_id !== auth()->id()) {
+            abort(403);
+        }
+
         // For duplication, we expose all credentials (including sensitive ones)
         // so the user can create a new connection with the same credentials
         $credentials = $connection->credentials;
@@ -163,6 +178,11 @@ class ConnectionController extends Controller
 
     public function destroy(Connection $connection)
     {
+        // Ensure user owns this connection
+        if ($connection->user_id !== auth()->id()) {
+            abort(403);
+        }
+
         try {
             $this->connectionService->deleteConnection($connection);
 
