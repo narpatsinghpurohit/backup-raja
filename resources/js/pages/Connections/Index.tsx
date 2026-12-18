@@ -9,7 +9,6 @@ import { Plus, Trash2, Edit, CheckCircle2, AlertCircle, X, Copy, Search, LayoutG
 import { useEffect, useMemo, useState } from 'react';
 import { TechnologyIcon } from '@/components/connections/TechnologyIcon';
 import {
-  ConnectionCategory,
   CONNECTION_TECHNOLOGIES,
   getCategoryForType,
   getTechnologyByType,

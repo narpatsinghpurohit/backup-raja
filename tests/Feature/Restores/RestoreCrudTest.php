@@ -10,11 +10,12 @@ beforeEach(function () {
     $this->user = User::factory()->create();
 
     // Create connections and a completed backup for restore tests
-    $this->source = Connection::factory()->mongodb()->create();
-    $this->destination = Connection::factory()->s3Destination()->create();
-    $this->restoreDestination = Connection::factory()->mongodb()->create(['name' => 'Restore Target']);
+    $this->source = Connection::factory()->mongodb()->for($this->user)->create();
+    $this->destination = Connection::factory()->s3Destination()->for($this->user)->create();
+    $this->restoreDestination = Connection::factory()->mongodb()->for($this->user)->create(['name' => 'Restore Target']);
 
     $this->completedBackup = BackupOperation::factory()
+        ->for($this->user)
         ->for($this->source, 'sourceConnection')
         ->for($this->destination, 'destinationConnection')
         ->completed()
@@ -31,11 +32,12 @@ describe('Restore Create', function () {
 
     it('filters destinations to only show matching types for MongoDB backup', function () {
         // Create backups with different source types
-        $mongoSource = Connection::factory()->mongodb()->create(['name' => 'MongoDB Source']);
-        $s3Destination = Connection::factory()->s3Destination()->create(['name' => 'S3 Dest']);
-        $mongoDestination = Connection::factory()->mongodb()->create(['name' => 'Mongo Dest']);
+        $mongoSource = Connection::factory()->mongodb()->for($this->user)->create(['name' => 'MongoDB Source']);
+        $s3Destination = Connection::factory()->s3Destination()->for($this->user)->create(['name' => 'S3 Dest']);
+        $mongoDestination = Connection::factory()->mongodb()->for($this->user)->create(['name' => 'Mongo Dest']);
 
         $mongoBackup = BackupOperation::factory()
+            ->for($this->user)
             ->for($mongoSource, 'sourceConnection')
             ->for($s3Destination, 'destinationConnection')
             ->completed()
@@ -75,7 +77,7 @@ describe('Restore Create', function () {
     });
 
     it('marks matching destination with is_match flag', function () {
-        $matchingDestination = Connection::factory()->mongodb()->create([
+        $matchingDestination = Connection::factory()->mongodb()->for($this->user)->create([
             'name' => 'Matching DB',
             'credentials' => [
                 'uri' => 'mongodb://localhost',
@@ -132,6 +134,7 @@ describe('Restore Create', function () {
 describe('Restore Show', function () {
     it('displays restore operation details', function () {
         $restore = RestoreOperation::factory()
+            ->for($this->user)
             ->for($this->completedBackup, 'backupOperation')
             ->for($this->restoreDestination, 'destinationConnection')
             ->create();
@@ -149,6 +152,7 @@ describe('Restore Show', function () {
 
     it('shows restore with completed status', function () {
         $restore = RestoreOperation::factory()
+            ->for($this->user)
             ->for($this->completedBackup, 'backupOperation')
             ->for($this->restoreDestination, 'destinationConnection')
             ->completed()
@@ -165,6 +169,7 @@ describe('Restore Show', function () {
 
     it('shows restore with failed status', function () {
         $restore = RestoreOperation::factory()
+            ->for($this->user)
             ->for($this->completedBackup, 'backupOperation')
             ->for($this->restoreDestination, 'destinationConnection')
             ->failed()
@@ -187,6 +192,7 @@ describe('Restore Guards', function () {
 
     it('can view restore form for pending backup', function () {
         $pendingBackup = BackupOperation::factory()
+            ->for($this->user)
             ->for($this->source, 'sourceConnection')
             ->for($this->destination, 'destinationConnection')
             ->pending()
@@ -200,6 +206,7 @@ describe('Restore Guards', function () {
 
     it('can view restore form for running backup', function () {
         $runningBackup = BackupOperation::factory()
+            ->for($this->user)
             ->for($this->source, 'sourceConnection')
             ->for($this->destination, 'destinationConnection')
             ->running()
@@ -213,6 +220,7 @@ describe('Restore Guards', function () {
 
     it('can view restore form for failed backup', function () {
         $failedBackup = BackupOperation::factory()
+            ->for($this->user)
             ->for($this->source, 'sourceConnection')
             ->for($this->destination, 'destinationConnection')
             ->failed()
@@ -225,6 +233,29 @@ describe('Restore Guards', function () {
     });
 });
 
+describe('Restore Ownership', function () {
+    it('does not let another user see or restore a backup', function () {
+        Bus::fake();
+        $restore = RestoreOperation::factory()
+            ->for($this->user)
+            ->for($this->completedBackup, 'backupOperation')
+            ->for($this->restoreDestination, 'destinationConnection')
+            ->create();
+        $other = User::factory()->create();
+
+        $this->actingAs($other)->get(route('restores.create', $this->completedBackup))->assertForbidden();
+        $this->actingAs($other)->get(route('restores.show', $restore))->assertForbidden();
+        $this->actingAs($other)
+            ->post(route('restores.store', $this->completedBackup), [
+                'destination_connection_id' => $this->restoreDestination->id,
+                'config' => ['database' => 'x'],
+            ])
+            ->assertForbidden();
+
+        Bus::assertNothingDispatched();
+    });
+});
+
 describe('Restore Authentication', function () {
     it('redirects guests to login', function () {
         $this->get(route('restores.create', $this->completedBackup))
@@ -233,6 +264,7 @@ describe('Restore Authentication', function () {
 
     it('redirects guests from restore show', function () {
         $restore = RestoreOperation::factory()
+            ->for($this->user)
             ->for($this->completedBackup, 'backupOperation')
             ->for($this->restoreDestination, 'destinationConnection')
             ->create();
