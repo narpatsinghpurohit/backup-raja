@@ -1,4 +1,4 @@
-import { dashboard, login, register } from '@/routes';
+import { dashboard, login } from '@/routes';
 import { type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { Database, Shield, Zap, Eye, Cloud, Server, CheckCircle2, Crown } from 'lucide-react';
@@ -49,7 +49,7 @@ export default function Welcome({
                                         </Link>
                                         {canRegister && (
                                             <Link
-                                                href={register()}
+                                                href="/register"
                                                 className="rounded-lg bg-orange-600 px-6 py-2 text-sm font-semibold text-white transition hover:bg-orange-700"
                                             >
                                                 Get Started
@@ -88,13 +88,15 @@ export default function Welcome({
                                     </Link>
                                 ) : (
                                     <>
-                                        <Link
-                                            href={register()}
-                                            className="inline-flex items-center gap-2 rounded-lg bg-orange-600 px-8 py-4 text-lg font-semibold text-white transition hover:bg-orange-700"
-                                        >
-                                            <Crown className="h-5 w-5" />
-                                            Start Free
-                                        </Link>
+                                        {canRegister && (
+                                            <Link
+                                                href="/register"
+                                                className="inline-flex items-center gap-2 rounded-lg bg-orange-600 px-8 py-4 text-lg font-semibold text-white transition hover:bg-orange-700"
+                                            >
+                                                <Crown className="h-5 w-5" />
+                                                Start Free
+                                            </Link>
+                                        )}
                                         <a
                                             href="https://github.com/yourusername/backup-raja"
                                             target="_blank"
@@ -288,12 +290,14 @@ export default function Welcome({
                                     </Link>
                                 ) : (
                                     <>
-                                        <Link
-                                            href={register()}
-                                            className="inline-flex items-center gap-2 rounded-lg bg-white px-8 py-4 text-lg font-semibold text-orange-600 transition hover:bg-gray-100"
-                                        >
-                                            Get Started Free
-                                        </Link>
+                                        {canRegister && (
+                                            <Link
+                                                href="/register"
+                                                className="inline-flex items-center gap-2 rounded-lg bg-white px-8 py-4 text-lg font-semibold text-orange-600 transition hover:bg-gray-100"
+                                            >
+                                                Get Started Free
+                                            </Link>
+                                        )}
                                         <a
                                             href="https://github.com/yourusername/backup-raja"
                                             target="_blank"

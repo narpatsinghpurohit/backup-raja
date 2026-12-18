@@ -2,20 +2,21 @@
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
-test('registration screen can be rendered', function () {
-    $response = $this->get(route('register'));
+test('public sign-up is closed', function () {
+    $this->get('/register')->assertNotFound();
 
-    $response->assertStatus(200);
-});
-
-test('new users can register', function () {
-    $response = $this->post(route('register.store'), [
+    $this->post('/register', [
         'name' => 'Test User',
         'email' => 'test@example.com',
         'password' => 'password',
         'password_confirmation' => 'password',
-    ]);
+    ])->assertNotFound();
 
-    $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $this->assertGuest();
+    $this->assertDatabaseCount('users', 0);
+});
+
+test('no page offers sign-up', function () {
+    $this->get(route('home'))->assertInertia(fn ($page) => $page->where('canRegister', false));
+    $this->get(route('login'))->assertInertia(fn ($page) => $page->where('canRegister', false));
 });
