@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Services\Neo4j\Neo4jCredentials;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateConnectionRequest extends FormRequest
@@ -15,7 +16,7 @@ class UpdateConnectionRequest extends FormRequest
     {
         $rules = [
             'name' => ['sometimes', 'string', 'max:255'],
-            'type' => ['sometimes', 'in:s3,mongodb,google_drive,s3_destination,local_storage'],
+            'type' => ['sometimes', 'in:s3,mongodb,neo4j,google_drive,s3_destination,local_storage'],
             'credentials' => ['sometimes', 'array'],
         ];
 
@@ -35,6 +36,8 @@ class UpdateConnectionRequest extends FormRequest
             } elseif ($type === 'mongodb') {
                 $rules['credentials.uri'] = ['required', 'string'];
                 $rules['credentials.database'] = ['required', 'string'];
+            } elseif ($type === 'neo4j') {
+                $rules = array_merge($rules, Neo4jCredentials::rules(false));
             } elseif ($type === 'google_drive') {
                 // For Google Drive, access_token is only required if it's provided (non-empty)
                 // This allows folder-only updates without requiring new tokens
@@ -68,6 +71,7 @@ class UpdateConnectionRequest extends FormRequest
             'credentials.disk.required' => 'The storage disk is required.',
             'credentials.disk.in' => 'The storage disk must be either local or public.',
             'credentials.path.required' => 'The storage path is required.',
+            ...Neo4jCredentials::messages(),
         ];
     }
 }

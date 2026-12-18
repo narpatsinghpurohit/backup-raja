@@ -4,18 +4,20 @@ namespace App\Services;
 
 use App\Jobs\BackupJob;
 use App\Models\BackupOperation;
+use App\Models\BackupSchedule;
 use App\Models\Connection;
 use App\Models\User;
 
 class BackupService
 {
-    public function initiateBackup(Connection $source, Connection $destination): BackupOperation
+    public function initiateBackup(Connection $source, Connection $destination, ?BackupSchedule $schedule = null): BackupOperation
     {
-        // Create backup operation
+        // Scheduled backups run from cron, where nobody is logged in, so the owner comes from the schedule
         $operation = BackupOperation::create([
-            'user_id' => auth()->id(),
+            'user_id' => $schedule?->user_id ?? auth()->id(),
             'source_connection_id' => $source->id,
             'destination_connection_id' => $destination->id,
+            'backup_schedule_id' => $schedule?->id,
             'status' => 'pending',
         ]);
 

@@ -6,6 +6,7 @@ use App\Http\Requests\StoreConnectionRequest;
 use App\Http\Requests\UpdateConnectionRequest;
 use App\Models\Connection;
 use App\Services\ConnectionService;
+use App\Services\Neo4j\Neo4jCredentials;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -116,6 +117,8 @@ class ConnectionController extends Controller
                 'uri' => $credentials['uri'] ?? '',
                 'database' => $credentials['database'] ?? '',
             ];
+        } elseif ($connection->type === 'neo4j') {
+            $safeCredentials = Neo4jCredentials::withoutSecrets($credentials);
         } elseif ($connection->type === 'google_drive') {
             $safeCredentials = [
                 'folder_id' => $credentials['folder_id'] ?? '',
@@ -165,6 +168,11 @@ class ConnectionController extends Controller
         // For duplication, we expose all credentials (including sensitive ones)
         // so the user can create a new connection with the same credentials
         $credentials = $connection->credentials;
+
+        // Except server logins: those have to be entered again
+        if ($connection->type === 'neo4j') {
+            $credentials = Neo4jCredentials::withoutSecrets($credentials);
+        }
 
         return Inertia::render('Connections/Duplicate', [
             'baseConnection' => [

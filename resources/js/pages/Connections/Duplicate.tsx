@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useState, useEffect } from 'react';
 import { getTechnologyByType } from '@/config/connection-types';
 import { TechnologyIcon } from '@/components/connections/TechnologyIcon';
+import { NEO4J_DEFAULTS, pickNeo4jCredentials } from '@/components/connections/Neo4jFields';
 import { CredentialForm } from '@/components/connections/CredentialForm';
 import { setConnectionId } from '@/services/google-drive-api';
 
@@ -40,7 +41,10 @@ export default function Duplicate({ baseConnection }: Props) {
   const [errors, setErrors] = useState<FormErrors>({});
   const [formData, setFormData] = useState({
     name: `${baseConnection.name} (Copy)`,
-    credentials: { ...baseConnection.credentials },
+    credentials: {
+      ...(baseConnection.type === 'neo4j' ? NEO4J_DEFAULTS : {}),
+      ...baseConnection.credentials,
+    } as Record<string, string>,
   });
 
   // Set connection ID for folder picker API calls (uses original connection's tokens)
@@ -84,6 +88,8 @@ export default function Duplicate({ baseConnection }: Props) {
         uri: formData.credentials.uri,
         database: formData.credentials.database,
       };
+    } else if (type === 'neo4j') {
+      filteredCredentials = pickNeo4jCredentials(formData.credentials);
     } else if (type === 'google_drive') {
       filteredCredentials = {
         access_token: formData.credentials.access_token,

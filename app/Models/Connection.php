@@ -11,6 +11,8 @@ class Connection extends Model
 {
     use HasFactory;
 
+    public const SOURCE_TYPES = ['s3', 'mongodb', 'neo4j'];
+
     protected $fillable = [
         'user_id',
         'name',
@@ -18,6 +20,13 @@ class Connection extends Model
         'credentials',
         'is_active',
         'last_validated_at',
+    ];
+
+    /**
+     * Credentials must never reach the browser just because a connection was serialized.
+     */
+    protected $hidden = [
+        'credentials',
     ];
 
     protected $casts = [

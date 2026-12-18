@@ -1,0 +1,8 @@
+#!/bin/sh
+# Stand-in for sudo. Create $FAKE_NEO4J/sudo-needs-password to make it refuse.
+if [ -e "$FAKE_NEO4J/sudo-needs-password" ]; then
+    echo "sudo: a password is required" >&2
+    exit 1
+fi
+[ "$1" = "-n" ] && shift
+exec "$@"

@@ -41,4 +41,11 @@ return [
         'redirect_uri' => env('GOOGLE_REDIRECT_URI', env('APP_URL') . '/oauth/google/callback'),
     ],
 
+    'neo4j' => [
+        // How long Neo4j must stay up before it counts as started, and how often to check on a running backup
+        'settle_seconds' => (int) env('NEO4J_SETTLE_SECONDS', 5),
+        'poll_seconds' => (int) env('NEO4J_POLL_SECONDS', 3),
+        'config_path' => env('NEO4J_CONFIG_PATH', '/etc/neo4j/neo4j.conf'),
+    ],
+
 ];

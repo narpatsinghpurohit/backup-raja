@@ -32,6 +32,26 @@ export function MongoDBIcon({ className }: IconProps) {
     );
 }
 
+export function Neo4jIcon({ className }: IconProps) {
+    return (
+        <svg
+            role="img"
+            viewBox="0 0 24 24"
+            xmlns="http://www.w3.org/2000/svg"
+            className={cn('h-5 w-5', className)}
+            fill="#018BFF"
+            stroke="#018BFF"
+            strokeWidth="1.5"
+        >
+            <path d="M6 17.5 12 12M12 12l6.5 2M12 12 9.5 5" fill="none" />
+            <circle cx="5" cy="18.5" r="2.75" stroke="none" />
+            <circle cx="9" cy="4.5" r="2.25" stroke="none" />
+            <circle cx="19.5" cy="14.5" r="2.25" stroke="none" />
+            <circle cx="12.5" cy="12" r="3.75" stroke="none" />
+        </svg>
+    );
+}
+
 export function AmazonS3Icon({ className }: IconProps) {
     return (
         <svg

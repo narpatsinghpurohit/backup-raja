@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BackupOperation;
+use App\Models\Connection;
 use App\Services\BackupService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -28,7 +29,7 @@ class BackupController extends Controller
         ];
 
         // Get user's connections for filter dropdowns
-        $sources = $request->user()->connections()->whereIn('type', ['s3', 'mongodb'])->get(['id', 'name', 'type']);
+        $sources = $request->user()->connections()->whereIn('type', Connection::SOURCE_TYPES)->get(['id', 'name', 'type']);
         $destinations = $request->user()->connections()->whereIn('type', ['s3_destination', 'google_drive', 'local_storage'])->get(['id', 'name', 'type']);
 
         return Inertia::render('Backups/Index', [
@@ -42,7 +43,7 @@ class BackupController extends Controller
 
     public function create(Request $request)
     {
-        $sources = $request->user()->connections()->whereIn('type', ['s3', 'mongodb'])->get();
+        $sources = $request->user()->connections()->whereIn('type', Connection::SOURCE_TYPES)->get();
         $destinations = $request->user()->connections()->whereIn('type', ['s3_destination', 'google_drive', 'local_storage'])->get();
 
         return Inertia::render('Backups/Create', [

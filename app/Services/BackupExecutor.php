@@ -8,6 +8,7 @@ use App\Services\Adapters\BackupAdapterInterface;
 use App\Services\Adapters\DestinationAdapterInterface;
 use App\Services\Adapters\S3BackupAdapter;
 use App\Services\Adapters\MongoBackupAdapter;
+use App\Services\Adapters\Neo4jBackupAdapter;
 use App\Services\Adapters\S3DestinationAdapter;
 use App\Services\Adapters\GoogleDriveDestinationAdapter;
 use App\Services\Adapters\LocalStorageDestinationAdapter;
@@ -63,7 +64,7 @@ class BackupExecutor
         $operation->update([
             'archive_path' => $uploadedPath,
             'archive_size' => $archiveSize,
-            'metadata' => $metadata,
+            'metadata' => array_merge($operation->metadata ?? [], $metadata),
         ]);
 
         // Clean up local archive
@@ -89,6 +90,7 @@ class BackupExecutor
         return match ($connection->type) {
             's3' => new S3BackupAdapter(),
             'mongodb' => new MongoBackupAdapter(),
+            'neo4j' => new Neo4jBackupAdapter(),
             default => throw new \InvalidArgumentException("Unsupported source type: {$connection->type}"),
         };
     }

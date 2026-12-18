@@ -49,6 +49,29 @@ class ConnectionFactory extends Factory
     }
 
     /**
+     * Indicate that the connection is a Neo4j source, reached over SSH.
+     */
+    public function neo4j(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'name' => fake()->company().' Neo4j',
+            'type' => 'neo4j',
+            'credentials' => [
+                'host' => fake()->unique()->domainName(),
+                'port' => 22,
+                'username' => 'ubuntu',
+                'auth_method' => 'key',
+                'private_key' => 'factory-private-key',
+                'passphrase' => '',
+                'database' => 'neo4j',
+                'service_manager' => 'neo4j',
+                'remote_path' => 'dumps',
+                'host_fingerprint' => 'SHA256:'.str_repeat('A', 43),
+            ],
+        ]);
+    }
+
+    /**
      * Indicate that the connection is an S3 source.
      */
     public function s3(): static

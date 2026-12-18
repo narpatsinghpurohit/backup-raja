@@ -6,6 +6,7 @@ use App\Models\Connection;
 use App\Models\RestoreOperation;
 use App\Services\Adapters\LocalStorageRestoreAdapter;
 use App\Services\Adapters\MongoRestoreAdapter;
+use App\Services\Adapters\Neo4jRestoreAdapter;
 use App\Services\Adapters\RestoreAdapterInterface;
 use App\Services\Adapters\S3RestoreAdapter;
 use Google\Client as GoogleClient;
@@ -164,6 +165,7 @@ class RestoreExecutor
         return match ($connection->type) {
             's3', 's3_destination' => new S3RestoreAdapter,
             'mongodb' => new MongoRestoreAdapter,
+            'neo4j' => new Neo4jRestoreAdapter,
             'local_storage' => new LocalStorageRestoreAdapter,
             default => throw new \InvalidArgumentException("Unsupported restore type: {$connection->type}"),
         };

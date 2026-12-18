@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\BackupSchedule;
+use App\Models\Connection;
 use App\Services\ScheduleService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class ScheduleController extends Controller
@@ -41,7 +43,7 @@ class ScheduleController extends Controller
         $schedules = $query->orderBy('name')->paginate(10)->withQueryString();
 
         // Get user's connections for filter dropdowns
-        $sources = $request->user()->connections()->whereIn('type', ['s3', 'mongodb'])->get(['id', 'name', 'type']);
+        $sources = $request->user()->connections()->whereIn('type', Connection::SOURCE_TYPES)->get(['id', 'name', 'type']);
         $destinations = $request->user()->connections()->whereIn('type', ['s3_destination', 'google_drive', 'local_storage'])->get(['id', 'name', 'type']);
 
         $filters = $request->only(['status', 'source_connection_id', 'destination_connection_id', 'last_run_status']);
@@ -56,7 +58,7 @@ class ScheduleController extends Controller
 
     public function create(Request $request)
     {
-        $sources = $request->user()->connections()->whereIn('type', ['s3', 'mongodb'])->get();
+        $sources = $request->user()->connections()->whereIn('type', Connection::SOURCE_TYPES)->get();
         $destinations = $request->user()->connections()->whereIn('type', ['s3_destination', 'google_drive', 'local_storage'])->get();
 
         return Inertia::render('Schedules/Create', [
@@ -69,8 +71,8 @@ class ScheduleController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255|unique:backup_schedules,name',
-            'source_connection_id' => 'required|exists:connections,id',
-            'destination_connection_id' => 'required|exists:connections,id',
+            'source_connection_id' => ['required', $this->ownConnection($request)],
+            'destination_connection_id' => ['required', $this->ownConnection($request)],
             'frequency_preset' => 'required|in:hourly,daily,weekly,monthly,custom',
             'cron_expression' => 'required_if:frequency_preset,custom|nullable|string',
             'is_active' => 'boolean',
@@ -112,7 +114,7 @@ class ScheduleController extends Controller
             abort(403);
         }
 
-        $sources = $request->user()->connections()->whereIn('type', ['s3', 'mongodb'])->get();
+        $sources = $request->user()->connections()->whereIn('type', Connection::SOURCE_TYPES)->get();
         $destinations = $request->user()->connections()->whereIn('type', ['s3_destination', 'google_drive', 'local_storage'])->get();
 
         return Inertia::render('Schedules/Edit', [
@@ -131,8 +133,8 @@ class ScheduleController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255|unique:backup_schedules,name,'.$schedule->id,
-            'source_connection_id' => 'required|exists:connections,id',
-            'destination_connection_id' => 'required|exists:connections,id',
+            'source_connection_id' => ['required', $this->ownConnection($request)],
+            'destination_connection_id' => ['required', $this->ownConnection($request)],
             'frequency_preset' => 'required|in:hourly,daily,weekly,monthly,custom',
             'cron_expression' => 'required_if:frequency_preset,custom|nullable|string',
             'is_active' => 'boolean',
@@ -184,5 +186,10 @@ class ScheduleController extends Controller
 
         return redirect()->route('schedules.show', $schedule)
             ->with('success', 'Backup initiated');
+    }
+
+    private function ownConnection(Request $request): \Illuminate\Validation\Rules\Exists
+    {
+        return Rule::exists('connections', 'id')->where('user_id', $request->user()->id);
     }
 }

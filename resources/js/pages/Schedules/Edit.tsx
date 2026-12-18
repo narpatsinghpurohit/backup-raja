@@ -1,5 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
+import { Neo4jDowntimeNotice } from '@/components/connections/Neo4jDowntimeNotice';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -118,6 +119,7 @@ export default function Edit({ schedule, sources, destinations }: Props) {
                                     {errors.source_connection_id && (
                                         <p className="text-sm text-red-500">{errors.source_connection_id}</p>
                                     )}
+                                    <Neo4jDowntimeNotice connection={sources.find((source) => source.id.toString() === data.source_connection_id)} />
                                 </div>
 
                                 <div>
