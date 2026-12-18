@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { TechnologyConfig, getPathFieldsForType } from '@/config/connection-types';
 import { TechnologyIcon } from './TechnologyIcon';
 import { HighlightedField } from './HighlightedField';
+import { Neo4jFields } from './Neo4jFields';
 import { FolderPickerButton } from './FolderPickerButton';
 import { LocalStorageFolderPickerButton } from './LocalStorageFolderPickerButton';
 import { ArrowLeft } from 'lucide-react';
@@ -248,6 +249,17 @@ function renderCredentialFields(
           </div>
         )}
       </>
+    );
+  }
+
+  if (type === 'neo4j') {
+    return (
+      <Neo4jFields
+        credentials={credentials}
+        errors={errors}
+        onChange={onChange}
+        wrapHost={(content) => wrapIfHighlighted('host', content)}
+      />
     );
   }
 

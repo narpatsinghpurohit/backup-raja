@@ -5,6 +5,7 @@ import { ConnectionCategory, TechnologyConfig } from '@/config/connection-types'
 import { CategoryStep } from '@/components/connections/CategoryStep';
 import { TechnologyGrid } from '@/components/connections/TechnologyGrid';
 import { CredentialForm } from '@/components/connections/CredentialForm';
+import { NEO4J_DEFAULTS, pickNeo4jCredentials } from '@/components/connections/Neo4jFields';
 import { GoogleDriveOAuthButton } from '@/components/connections/GoogleDriveOAuthButton';
 
 type Step = 'category' | 'technology' | 'form' | 'google-oauth';
@@ -60,6 +61,12 @@ export default function Create({ googleOAuthConfigured = false }: Props) {
 
   const handleTechnologySelect = (technology: TechnologyConfig) => {
     setSelectedTechnology(technology);
+    if (technology.type === 'neo4j') {
+      setFormData((prev) => ({
+        ...prev,
+        credentials: { ...NEO4J_DEFAULTS, ...prev.credentials, database: prev.credentials.database || 'neo4j' },
+      }));
+    }
     // For Google Drive, show OAuth button unless user chose manual setup
     if (technology.type === 'google_drive' && !useManualGoogleDrive) {
       setStep('google-oauth');
@@ -112,6 +119,8 @@ export default function Create({ googleOAuthConfigured = false }: Props) {
         uri: formData.credentials.uri,
         database: formData.credentials.database,
       };
+    } else if (type === 'neo4j') {
+      filteredCredentials = pickNeo4jCredentials(formData.credentials);
     } else if (type === 'google_drive') {
       filteredCredentials = {
         access_token: formData.credentials.access_token,

@@ -43,6 +43,7 @@ Watch your backups happen in real-time with terminal-like logs. See every collec
 
 ### 🗄️ Multi-Source Support
 - **MongoDB** - Full database backups with mongodump
+- **Neo4j** - Offline dumps with neo4j-admin, over SSH (Neo4j 5 or newer)
 - **S3 Buckets** - Complete bucket synchronization
 - More sources coming soon!
 
@@ -139,6 +140,18 @@ Type: MongoDB
 URI: mongodb+srv://user:pass@cluster.mongodb.net
 Database: my_production_db
 ```
+
+**Neo4j Example:**
+```
+Name: Production Neo4j
+Type: Neo4j
+Server Host: 203.0.113.10
+SSH Username: ubuntu
+Private Key: contents of your .pem file
+Database: neo4j
+```
+
+Neo4j goes **offline during every backup and restore**. The SSH user needs `sudo` without a password prompt (or use `root`), and this server must be able to reach the Neo4j server's SSH port. A restore saves the current data in `dumps/backup-raja-safety-copy` on the Neo4j server first, and puts it back if the restore fails.
 
 **S3 Example:**
 ```

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Connection;
+use App\Services\Neo4j\Neo4jCredentials;
 use App\Services\Validators\ConnectionValidatorFactory;
 use Illuminate\Support\Facades\DB;
 
@@ -14,6 +15,10 @@ class ConnectionService
 
     public function createConnection(array $data): Connection
     {
+        if ($data['type'] === 'neo4j') {
+            $data['credentials'] = Neo4jCredentials::normalize($data['credentials']);
+        }
+
         // Validate credentials before creating
         $this->testCredentials($data['type'], $data['credentials']);
 
@@ -54,6 +59,10 @@ class ConnectionService
             }
 
             $data['credentials'] = $newCredentials;
+        } elseif ($type === 'neo4j' && $newCredentials) {
+            $saved = $connection->type === 'neo4j' ? $connection->credentials : [];
+            $data['credentials'] = Neo4jCredentials::merge($newCredentials, $saved);
+            $shouldValidate = true;
         } elseif (isset($data['credentials'])) {
             $shouldValidate = true;
         }

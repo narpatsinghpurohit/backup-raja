@@ -58,10 +58,7 @@ class ScheduleService
         $source = $schedule->sourceConnection;
         $destination = $schedule->destinationConnection;
 
-        $operation = $this->backupService->initiateBackup($source, $destination);
-
-        // Link operation to schedule
-        $operation->update(['backup_schedule_id' => $schedule->id]);
+        $this->backupService->initiateBackup($source, $destination, $schedule);
 
         // Update schedule metadata
         $schedule->update([

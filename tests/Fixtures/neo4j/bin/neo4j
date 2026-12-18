@@ -1,0 +1,15 @@
+#!/bin/sh
+# Stand-in for the neo4j command. Neo4j is "running" while $FAKE_NEO4J/running exists.
+echo "neo4j $1" >>"$FAKE_NEO4J/calls"
+case "$1" in
+    status)
+        [ -e "$FAKE_NEO4J/running" ] || exit 3 ;;
+    stop)
+        [ ! -e "$FAKE_NEO4J/refuses-to-stop" ] || { echo "Failed to stop"; exit 1; }
+        rm -f "$FAKE_NEO4J/running" ;;
+    start)
+        [ ! -e "$FAKE_NEO4J/refuses-to-start" ] || { echo "Failed to start"; exit 1; }
+        # A store containing "unstartable" stands for data this Neo4j cannot run with
+        ! grep -q unstartable "$FAKE_NEO4J/data/databases/neo4j/store" || exit 1
+        touch "$FAKE_NEO4J/running" ;;
+esac

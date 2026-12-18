@@ -30,18 +30,20 @@ class RestoreController extends Controller
         $userConnections = $request->user()->connections();
         $destinations = match ($sourceType) {
             'mongodb' => (clone $userConnections)->where('type', 'mongodb')->get(),
+            'neo4j' => (clone $userConnections)->where('type', 'neo4j')->get(),
             's3', 's3_source' => (clone $userConnections)->where('type', 's3_destination')->get(),
             default => (clone $userConnections)->whereIn('type', ['s3_destination', 'mongodb', 'local_storage'])->get(),
         };
 
         // Transform destinations to include database info for frontend matching
-        $destinationsWithMeta = $destinations->map(function ($dest) use ($sourceDatabase) {
+        // Neo4j databases are nearly all called "neo4j", so a matching name says nothing about the right server
+        $destinationsWithMeta = $destinations->map(function ($dest) use ($sourceDatabase, $sourceType) {
             return [
                 'id' => $dest->id,
                 'name' => $dest->name,
                 'type' => $dest->type,
                 'database' => $dest->credentials['database'] ?? null,
-                'is_match' => ($dest->credentials['database'] ?? null) === $sourceDatabase,
+                'is_match' => $sourceType !== 'neo4j' && ($dest->credentials['database'] ?? null) === $sourceDatabase,
             ];
         });
 
@@ -67,6 +69,13 @@ class RestoreController extends Controller
         try {
             // Ensure user owns the destination connection
             $destination = $request->user()->connections()->findOrFail($validated['destination_connection_id']);
+
+            // A Neo4j server is taken offline for a restore, so never start one with a backup it cannot load
+            $sourceType = $backup->sourceConnection->type;
+            if ($sourceType !== $destination->type && in_array('neo4j', [$sourceType, $destination->type], true)) {
+                throw new \Exception('A Neo4j backup can only be restored to a Neo4j connection, and only Neo4j backups can be restored there.');
+            }
+
             $operation = $this->restoreService->initiateRestore(
                 $backup,
                 $destination,
