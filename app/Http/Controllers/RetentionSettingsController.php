@@ -14,19 +14,15 @@ class RetentionSettingsController extends Controller
         private CleanupService $cleanupService
     ) {}
 
-    public function index()
+    public function index(Request $request)
     {
-        $expiredBackups = $this->retentionService->getExpiredBackups();
-
-        // Load relationships for each backup
-        $expiredBackups->each(function ($backup) {
-            $backup->load(['sourceConnection', 'destinationConnection']);
-        });
+        $expiredBackups = $this->retentionService->getExpiredBackups($request->user())
+            ->load(['sourceConnection', 'destinationConnection']);
 
         return Inertia::render('settings/retention', [
             'settings' => [
-                'retention_count' => $this->retentionService->getGlobalSetting('retention_count'),
-                'retention_days' => $this->retentionService->getGlobalSetting('retention_days'),
+                'retention_count' => $this->retentionService->getGlobalSetting($request->user(), 'retention_count'),
+                'retention_days' => $this->retentionService->getGlobalSetting($request->user(), 'retention_days'),
             ],
             'expiredBackups' => $expiredBackups,
             'expiredCount' => $expiredBackups->count(),
@@ -40,15 +36,15 @@ class RetentionSettingsController extends Controller
             'retention_days' => 'nullable|integer|min:1',
         ]);
 
-        $this->retentionService->setGlobalSetting('retention_count', $validated['retention_count']);
-        $this->retentionService->setGlobalSetting('retention_days', $validated['retention_days']);
+        $this->retentionService->setGlobalSetting($request->user(), 'retention_count', $validated['retention_count'] ?? null);
+        $this->retentionService->setGlobalSetting($request->user(), 'retention_days', $validated['retention_days'] ?? null);
 
         return back()->with('success', 'Retention settings updated');
     }
 
-    public function cleanupPreview()
+    public function cleanupPreview(Request $request)
     {
-        $expiredBackups = $this->retentionService->getExpiredBackups()
+        $expiredBackups = $this->retentionService->getExpiredBackups($request->user())
             ->load(['sourceConnection', 'destinationConnection']);
 
         return response()->json([
@@ -57,9 +53,9 @@ class RetentionSettingsController extends Controller
         ]);
     }
 
-    public function runCleanup()
+    public function runCleanup(Request $request)
     {
-        $results = $this->cleanupService->runCleanup();
+        $results = $this->cleanupService->runCleanup($request->user());
 
         if ($results['failed'] > 0) {
             return back()->with('warning', "Cleanup completed with errors. Deleted: {$results['deleted']}, Failed: {$results['failed']}");

@@ -5,30 +5,39 @@ namespace App\Services;
 use App\Models\BackupOperation;
 use App\Models\BackupSchedule;
 use App\Models\RetentionSetting;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 
 class RetentionService
 {
     /**
      * Get backups eligible for deletion based on retention policy
+     *
+     * @param  User|null  $user  only this user's backups, or everyone's, each by their owner's own policy
      */
-    public function getExpiredBackups(): Collection
+    public function getExpiredBackups(?User $user = null): EloquentCollection
     {
         $expired = collect();
 
         // Get backups from schedules with retention policies
-        $schedules = BackupSchedule::whereNotNull('retention_count')
-            ->orWhereNotNull('retention_days')
+        $schedules = BackupSchedule::query()
+            ->when($user, fn ($query) => $query->where('user_id', $user->id))
+            ->where(fn ($query) => $query->whereNotNull('retention_count')->orWhereNotNull('retention_days'))
             ->get();
 
         foreach ($schedules as $schedule) {
             $expired = $expired->merge($this->getExpiredForSchedule($schedule));
         }
 
-        // Get orphan backups (no schedule) using global policy
-        $expired = $expired->merge($this->getExpiredOrphanBackups());
+        // Get orphan backups (no schedule) using their owner's global policy
+        $owners = $user ? [$user] : User::whereHas('retentionSettings')->get();
 
-        return $expired->unique('id');
+        foreach ($owners as $owner) {
+            $expired = $expired->merge($this->getExpiredOrphanBackups($owner));
+        }
+
+        return new EloquentCollection($expired->unique('id')->values()->all());
     }
 
     /**
@@ -66,13 +75,13 @@ class RetentionService
     }
 
     /**
-     * Get expired orphan backups using global retention settings
+     * Get a user's expired orphan backups using their global retention settings
      * Applied per source-destination pair to keep N backups for each pair
      */
-    public function getExpiredOrphanBackups(): Collection
+    public function getExpiredOrphanBackups(User $user): Collection
     {
-        $globalCount = $this->getGlobalSetting('retention_count');
-        $globalDays = $this->getGlobalSetting('retention_days');
+        $globalCount = $this->getGlobalSetting($user, 'retention_count');
+        $globalDays = $this->getGlobalSetting($user, 'retention_days');
 
         if (!$globalCount && !$globalDays) {
             return collect();
@@ -81,7 +90,7 @@ class RetentionService
         $expired = collect();
 
         // Get all unique source-destination pairs that have orphan backups
-        $pairs = BackupOperation::whereNull('backup_schedule_id')
+        $pairs = $user->backupOperations()->whereNull('backup_schedule_id')
             ->where('status', 'completed')
             ->where('is_protected', false)
             ->where('is_deleted', false)
@@ -91,7 +100,7 @@ class RetentionService
 
         // Apply retention per source-destination pair
         foreach ($pairs as $pair) {
-            $query = BackupOperation::whereNull('backup_schedule_id')
+            $query = $user->backupOperations()->whereNull('backup_schedule_id')
                 ->where('source_connection_id', $pair->source_connection_id)
                 ->where('destination_connection_id', $pair->destination_connection_id)
                 ->where('status', 'completed')
@@ -119,15 +128,15 @@ class RetentionService
         return $expired->unique('id');
     }
 
-    public function getGlobalSetting(string $key): ?string
+    public function getGlobalSetting(User $user, string $key): ?string
     {
-        return RetentionSetting::where('key', $key)->value('value');
+        return $user->retentionSettings()->where('key', $key)->value('value');
     }
 
-    public function setGlobalSetting(string $key, ?string $value): void
+    public function setGlobalSetting(User $user, string $key, ?string $value): void
     {
         RetentionSetting::updateOrCreate(
-            ['key' => $key],
+            ['user_id' => $user->id, 'key' => $key],
             ['value' => $value]
         );
     }

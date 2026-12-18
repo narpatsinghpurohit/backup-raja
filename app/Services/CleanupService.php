@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\BackupOperation;
+use App\Models\User;
 use App\Services\Adapters\CleanupAdapterInterface;
 use App\Services\Adapters\GoogleDriveCleanupAdapter;
 use App\Services\Adapters\LocalStorageCleanupAdapter;
@@ -16,11 +17,11 @@ class CleanupService
     ) {}
 
     /**
-     * Run cleanup for all expired backups
+     * Run cleanup for the expired backups of one user, or of everyone
      */
-    public function runCleanup(): array
+    public function runCleanup(?User $user = null): array
     {
-        $expired = $this->retentionService->getExpiredBackups();
+        $expired = $this->retentionService->getExpiredBackups($user);
 
         $results = [
             'processed' => 0,
