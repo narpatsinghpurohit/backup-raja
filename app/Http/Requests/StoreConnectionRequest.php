@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Services\Neo4j\Neo4jCredentials;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreConnectionRequest extends FormRequest
@@ -15,7 +16,7 @@ class StoreConnectionRequest extends FormRequest
     {
         $rules = [
             'name' => ['required', 'string', 'max:255'],
-            'type' => ['required', 'in:s3,mongodb,google_drive,s3_destination,local_storage'],
+            'type' => ['required', 'in:s3,mongodb,neo4j,google_drive,s3_destination,local_storage'],
             'credentials' => ['required', 'array'],
         ];
 
@@ -30,6 +31,8 @@ class StoreConnectionRequest extends FormRequest
         } elseif ($type === 'mongodb') {
             $rules['credentials.uri'] = ['required', 'string'];
             $rules['credentials.database'] = ['required', 'string'];
+        } elseif ($type === 'neo4j') {
+            $rules = array_merge($rules, Neo4jCredentials::rules(true));
         } elseif ($type === 'google_drive') {
             // If OAuth tokens are in session, access_token is not required in the request
             // The controller will add them after validation
@@ -65,6 +68,7 @@ class StoreConnectionRequest extends FormRequest
             'credentials.disk.required' => 'The storage disk is required.',
             'credentials.disk.in' => 'The storage disk must be either local or public.',
             'credentials.path.required' => 'The storage path is required.',
+            ...Neo4jCredentials::messages(),
         ];
     }
 }

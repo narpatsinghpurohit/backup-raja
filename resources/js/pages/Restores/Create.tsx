@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Neo4jDowntimeNotice } from '@/components/connections/Neo4jDowntimeNotice';
 import { ArrowDown, Database, Server, AlertTriangle } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
@@ -41,6 +42,9 @@ export default function Create({ backup, destinations, sourceDatabase }: Props) 
 
   // Find the destination that matches the source database (backend tells us via is_match)
   const findMatchingDestination = (): string => {
+    // Neo4j databases usually share one name, so the server always has to be chosen by hand
+    if (backup.source_connection.type === 'neo4j') return '';
+
     // First try is_match from backend
     const match = destinations.find((d) => d.is_match);
     if (match) return match.id.toString();
@@ -92,11 +96,13 @@ export default function Create({ backup, destinations, sourceDatabase }: Props) 
   );
 
   const isMongoMigration = selectedDestination?.type === 'mongodb';
-  const targetDatabase = data.config.database || sourceDatabase;
+  const isNeo4j = selectedDestination?.type === 'neo4j';
+  const targetDatabase = isNeo4j ? selectedDestination.database : data.config.database || sourceDatabase;
   const isDatabaseRename = isMongoMigration && sourceDatabase && targetDatabase && sourceDatabase !== targetDatabase;
 
-  // For confirmation, user must type the target database name
-  const confirmationRequired = targetDatabase || '';
+  // For confirmation, user must type the target database name. For Neo4j that is the connection name,
+  // because the database is called "neo4j" on nearly every server
+  const confirmationRequired = (isNeo4j ? selectedDestination.name : targetDatabase) || '';
   const isConfirmationValid = confirmationInput === confirmationRequired;
 
   const formatBytes = (bytes: number | null) => {
@@ -301,6 +307,8 @@ export default function Create({ backup, destinations, sourceDatabase }: Props) 
                   </>
                 )}
 
+                {isNeo4j && <Neo4jDowntimeNotice connection={selectedDestination} restore />}
+
                 {(errors as Record<string, string>).error && <p className="text-sm text-red-500">{(errors as Record<string, string>).error}</p>}
 
                 <div className="flex gap-2">
@@ -326,11 +334,19 @@ export default function Create({ backup, destinations, sourceDatabase }: Props) 
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-red-600">
               <AlertTriangle className="h-5 w-5" />
-              Confirm Migration
+              {isNeo4j ? 'Confirm Restore' : 'Confirm Migration'}
             </DialogTitle>
             <DialogDescription className="pt-2">
-              This action will <strong>create or overwrite</strong> the database on the target cluster.
-              This cannot be undone.
+              {isNeo4j ? (
+                <>
+                  This will take Neo4j offline and <strong>replace all data</strong> in the database on this server.
+                </>
+              ) : (
+                <>
+                  This action will <strong>create or overwrite</strong> the database on the target cluster.
+                  This cannot be undone.
+                </>
+              )}
             </DialogDescription>
           </DialogHeader>
 
@@ -364,7 +380,9 @@ export default function Create({ backup, destinations, sourceDatabase }: Props) 
               onClick={handleConfirmedSubmit}
               disabled={!isConfirmationValid || processing}
             >
-              {processing ? 'Migrating...' : 'Confirm Migration'}
+              {isNeo4j
+                ? processing ? 'Restoring...' : 'Confirm Restore'
+                : processing ? 'Migrating...' : 'Confirm Migration'}
             </Button>
           </DialogFooter>
         </DialogContent>

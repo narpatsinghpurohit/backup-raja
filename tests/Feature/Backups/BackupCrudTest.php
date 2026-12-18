@@ -8,9 +8,9 @@ use Illuminate\Support\Facades\Bus;
 beforeEach(function () {
     $this->user = User::factory()->create();
 
-    // Create source and destination connections for backups
-    $this->source = Connection::factory()->mongodb()->create();
-    $this->destination = Connection::factory()->s3Destination()->create();
+    // Create source and destination connections for backups (owned by test user)
+    $this->source = Connection::factory()->mongodb()->for($this->user)->create();
+    $this->destination = Connection::factory()->s3Destination()->for($this->user)->create();
 });
 
 describe('Backup Index', function () {
@@ -27,8 +27,8 @@ describe('Backup Index', function () {
     });
 
     it('displays backup stats', function () {
-        BackupOperation::factory()->count(3)->completed()->create();
-        BackupOperation::factory()->count(2)->failed()->create();
+        BackupOperation::factory()->count(3)->for($this->user)->completed()->create();
+        BackupOperation::factory()->count(2)->for($this->user)->failed()->create();
 
         $this->actingAs($this->user)
             ->get(route('backups.index'))
@@ -43,8 +43,8 @@ describe('Backup Index', function () {
     });
 
     it('filters backups by status', function () {
-        BackupOperation::factory()->completed()->create();
-        BackupOperation::factory()->failed()->create();
+        BackupOperation::factory()->for($this->user)->completed()->create();
+        BackupOperation::factory()->for($this->user)->failed()->create();
 
         $this->actingAs($this->user)
             ->get(route('backups.index', ['status' => 'completed']))
@@ -103,6 +103,7 @@ describe('Backup Create', function () {
 describe('Backup Show', function () {
     it('displays backup operation details', function () {
         $backup = BackupOperation::factory()
+            ->for($this->user)
             ->for($this->source, 'sourceConnection')
             ->for($this->destination, 'destinationConnection')
             ->completed()
@@ -121,6 +122,7 @@ describe('Backup Show', function () {
 
     it('loads relationships', function () {
         $backup = BackupOperation::factory()
+            ->for($this->user)
             ->for($this->source, 'sourceConnection')
             ->for($this->destination, 'destinationConnection')
             ->create();
@@ -139,6 +141,7 @@ describe('Backup Show', function () {
 describe('Backup Control', function () {
     it('can pause a running backup', function () {
         $backup = BackupOperation::factory()
+            ->for($this->user)
             ->for($this->source, 'sourceConnection')
             ->for($this->destination, 'destinationConnection')
             ->running()
@@ -159,6 +162,7 @@ describe('Backup Control', function () {
         Bus::fake();
 
         $backup = BackupOperation::factory()
+            ->for($this->user)
             ->for($this->source, 'sourceConnection')
             ->for($this->destination, 'destinationConnection')
             ->paused()
@@ -179,6 +183,7 @@ describe('Backup Control', function () {
 
     it('can cancel a running backup', function () {
         $backup = BackupOperation::factory()
+            ->for($this->user)
             ->for($this->source, 'sourceConnection')
             ->for($this->destination, 'destinationConnection')
             ->running()
@@ -196,6 +201,7 @@ describe('Backup Control', function () {
 
     it('can toggle protection on a backup', function () {
         $backup = BackupOperation::factory()
+            ->for($this->user)
             ->for($this->source, 'sourceConnection')
             ->for($this->destination, 'destinationConnection')
             ->completed()

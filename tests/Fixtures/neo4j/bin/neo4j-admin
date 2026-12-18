@@ -1,0 +1,33 @@
+#!/bin/sh
+# Stand-in for neo4j-admin. A "dump" is a copy of the store file.
+store="$FAKE_NEO4J/data/databases"
+if [ "$1" = "--version" ]; then
+    cat "$FAKE_NEO4J/version"
+    exit 0
+fi
+echo "neo4j-admin $1 $2" >>"$FAKE_NEO4J/calls"
+for arg in "$@"; do
+    case "$arg" in
+        --to-path=*|--from-path=*) path=${arg#*=} ;;
+        --*) ;;
+        *) db=$arg ;;
+    esac
+done
+[ ! -e "$FAKE_NEO4J/running" ] || { echo "The database is in use. Stop Neo4j first."; exit 1; }
+case "$2" in
+    dump)
+        [ ! -e "$FAKE_NEO4J/dump-fails" ] || { echo "Dump failed: disk error"; exit 1; }
+        [ ! -e "$FAKE_NEO4J/dump-is-slow" ] || sleep 1
+        echo "Files: 1/2, data: 40.0%"
+        echo "Files: 2/2, data: 100.0%"
+        cp "$store/$db/store" "$path/$db.dump" ;;
+    load)
+        [ ! -e "$FAKE_NEO4J/every-load-fails" ] || { echo "Load failed"; exit 1; }
+        if grep -q corrupt "$path/$db.dump"; then
+            # Loading overwrites, so a failed load damages the current data
+            echo damaged >"$store/$db/store"
+            echo "Load failed: not a valid archive"
+            exit 1
+        fi
+        cp "$path/$db.dump" "$store/$db/store" ;;
+esac

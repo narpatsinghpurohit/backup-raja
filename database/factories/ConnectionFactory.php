@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Connection;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -20,6 +21,7 @@ class ConnectionFactory extends Factory
     public function definition(): array
     {
         return [
+            'user_id' => User::factory(),
             'name' => fake()->company().' MongoDB',
             'type' => 'mongodb',
             'credentials' => [
@@ -42,6 +44,29 @@ class ConnectionFactory extends Factory
             'credentials' => [
                 'uri' => 'mongodb+srv://user:password@cluster.mongodb.net',
                 'database' => fake()->word().'_db',
+            ],
+        ]);
+    }
+
+    /**
+     * Indicate that the connection is a Neo4j source, reached over SSH.
+     */
+    public function neo4j(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'name' => fake()->company().' Neo4j',
+            'type' => 'neo4j',
+            'credentials' => [
+                'host' => fake()->unique()->domainName(),
+                'port' => 22,
+                'username' => 'ubuntu',
+                'auth_method' => 'key',
+                'private_key' => 'factory-private-key',
+                'passphrase' => '',
+                'database' => 'neo4j',
+                'service_manager' => 'neo4j',
+                'remote_path' => 'dumps',
+                'host_fingerprint' => 'SHA256:'.str_repeat('A', 43),
             ],
         ]);
     }

@@ -8,9 +8,9 @@ use Illuminate\Support\Facades\Bus;
 beforeEach(function () {
     $this->user = User::factory()->create();
 
-    // Create source and destination connections for schedules
-    $this->source = Connection::factory()->mongodb()->create();
-    $this->destination = Connection::factory()->s3Destination()->create();
+    // Create source and destination connections for schedules (owned by test user)
+    $this->source = Connection::factory()->mongodb()->for($this->user)->create();
+    $this->destination = Connection::factory()->s3Destination()->for($this->user)->create();
 });
 
 describe('Schedule Index', function () {
@@ -27,7 +27,7 @@ describe('Schedule Index', function () {
     });
 
     it('lists all schedules', function () {
-        BackupSchedule::factory()->count(3)->create();
+        BackupSchedule::factory()->count(3)->for($this->user)->create();
 
         $this->actingAs($this->user)
             ->get(route('schedules.index'))
@@ -115,7 +115,7 @@ describe('Schedule Create', function () {
 
 describe('Schedule Edit', function () {
     it('renders the edit form', function () {
-        $schedule = BackupSchedule::factory()->create();
+        $schedule = BackupSchedule::factory()->for($this->user)->create();
 
         $this->actingAs($this->user)
             ->get(route('schedules.edit', $schedule))
@@ -128,7 +128,7 @@ describe('Schedule Edit', function () {
     });
 
     it('updates a schedule', function () {
-        $schedule = BackupSchedule::factory()->create();
+        $schedule = BackupSchedule::factory()->for($this->user)->create();
 
         $this->actingAs($this->user)
             ->put(route('schedules.update', $schedule), [
@@ -150,7 +150,7 @@ describe('Schedule Edit', function () {
 
 describe('Schedule Control', function () {
     it('can toggle schedule active status', function () {
-        $schedule = BackupSchedule::factory()->create(['is_active' => true]);
+        $schedule = BackupSchedule::factory()->for($this->user)->create(['is_active' => true]);
 
         $this->actingAs($this->user)
             ->post(route('schedules.toggle', $schedule))
@@ -176,7 +176,7 @@ describe('Schedule Control', function () {
         // Fake job dispatch to prevent actual backup execution
         Bus::fake();
 
-        $schedule = BackupSchedule::factory()->create();
+        $schedule = BackupSchedule::factory()->for($this->user)->create();
 
         $this->actingAs($this->user)
             ->post(route('schedules.run', $schedule))
@@ -195,7 +195,7 @@ describe('Schedule Control', function () {
 
 describe('Schedule Delete', function () {
     it('deletes a schedule', function () {
-        $schedule = BackupSchedule::factory()->create();
+        $schedule = BackupSchedule::factory()->for($this->user)->create();
 
         $this->actingAs($this->user)
             ->delete(route('schedules.destroy', $schedule))
@@ -210,6 +210,7 @@ describe('Schedule Delete', function () {
 describe('Schedule Show', function () {
     it('displays schedule details', function () {
         $schedule = BackupSchedule::factory()
+            ->for($this->user)
             ->withSuccessfulRuns(5)
             ->create();
 

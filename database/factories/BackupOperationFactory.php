@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Models\BackupOperation;
 use App\Models\Connection;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -21,6 +22,7 @@ class BackupOperationFactory extends Factory
     public function definition(): array
     {
         return [
+            'user_id' => User::factory(),
             'source_connection_id' => Connection::factory()->mongodb(),
             'destination_connection_id' => Connection::factory()->s3Destination(),
             'backup_schedule_id' => null,

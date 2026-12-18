@@ -1,0 +1,8 @@
+#!/bin/sh
+# Stand-in for systemctl, for the one service the tests use.
+echo "systemctl $1" >>"$FAKE_NEO4J/calls"
+case "$1" in
+    cat) [ ! -e "$FAKE_NEO4J/no-service" ] ;;
+    is-active) exec neo4j status ;;
+    *) exec neo4j "$1" ;;
+esac

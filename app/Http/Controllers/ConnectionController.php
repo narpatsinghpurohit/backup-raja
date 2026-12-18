@@ -6,6 +6,7 @@ use App\Http\Requests\StoreConnectionRequest;
 use App\Http\Requests\UpdateConnectionRequest;
 use App\Models\Connection;
 use App\Services\ConnectionService;
+use App\Services\Neo4j\Neo4jCredentials;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -17,7 +18,7 @@ class ConnectionController extends Controller
 
     public function index(Request $request)
     {
-        $connections = Connection::orderBy('created_at', 'desc')->get();
+        $connections = $request->user()->connections()->orderBy('created_at', 'desc')->get();
 
         return Inertia::render('Connections/Index', [
             'connections' => $connections,
@@ -95,6 +96,11 @@ class ConnectionController extends Controller
 
     public function edit(Connection $connection)
     {
+        // Ensure user owns this connection
+        if ($connection->user_id !== auth()->id()) {
+            abort(403);
+        }
+
         // Prepare credentials for display (mask sensitive fields)
         $credentials = $connection->credentials;
         $safeCredentials = [];
@@ -111,6 +117,8 @@ class ConnectionController extends Controller
                 'uri' => $credentials['uri'] ?? '',
                 'database' => $credentials['database'] ?? '',
             ];
+        } elseif ($connection->type === 'neo4j') {
+            $safeCredentials = Neo4jCredentials::withoutSecrets($credentials);
         } elseif ($connection->type === 'google_drive') {
             $safeCredentials = [
                 'folder_id' => $credentials['folder_id'] ?? '',
@@ -135,6 +143,11 @@ class ConnectionController extends Controller
 
     public function update(UpdateConnectionRequest $request, Connection $connection)
     {
+        // Ensure user owns this connection
+        if ($connection->user_id !== auth()->id()) {
+            abort(403);
+        }
+
         try {
             $this->connectionService->updateConnection($connection, $request->validated());
 
@@ -147,9 +160,19 @@ class ConnectionController extends Controller
 
     public function duplicate(Connection $connection)
     {
+        // Ensure user owns this connection
+        if ($connection->user_id !== auth()->id()) {
+            abort(403);
+        }
+
         // For duplication, we expose all credentials (including sensitive ones)
         // so the user can create a new connection with the same credentials
         $credentials = $connection->credentials;
+
+        // Except server logins: those have to be entered again
+        if ($connection->type === 'neo4j') {
+            $credentials = Neo4jCredentials::withoutSecrets($credentials);
+        }
 
         return Inertia::render('Connections/Duplicate', [
             'baseConnection' => [
@@ -163,6 +186,11 @@ class ConnectionController extends Controller
 
     public function destroy(Connection $connection)
     {
+        // Ensure user owns this connection
+        if ($connection->user_id !== auth()->id()) {
+            abort(403);
+        }
+
         try {
             $this->connectionService->deleteConnection($connection);
 

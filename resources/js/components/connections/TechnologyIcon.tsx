@@ -1,4 +1,4 @@
-import { MongoDBIcon, GoogleDriveIcon, AmazonS3Icon, ServerIcon } from '@/components/icons';
+import { MongoDBIcon, Neo4jIcon, GoogleDriveIcon, AmazonS3Icon, ServerIcon } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { ComponentType } from 'react';
 
@@ -16,6 +16,7 @@ interface IconProps {
 // Map connection types to brand icons
 const iconMap: Record<string, ComponentType<IconProps>> = {
   mongodb: MongoDBIcon,
+  neo4j: Neo4jIcon,
   s3: AmazonS3Icon,
   s3_destination: AmazonS3Icon,
   google_drive: GoogleDriveIcon,

@@ -12,6 +12,7 @@ class RestoreOperation extends Model
     use HasFactory;
 
     protected $fillable = [
+        'user_id',
         'backup_operation_id',
         'destination_connection_id',
         'destination_config',
@@ -26,6 +27,11 @@ class RestoreOperation extends Model
         'started_at' => 'datetime',
         'completed_at' => 'datetime',
     ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     public function backupOperation(): BelongsTo
     {

@@ -16,6 +16,7 @@ class ScheduleService
         $cronExpression = $this->getCronExpression($data['frequency_preset'], $data['cron_expression'] ?? null);
 
         $schedule = BackupSchedule::create([
+            'user_id' => auth()->id(),
             'name' => $data['name'],
             'source_connection_id' => $data['source_connection_id'],
             'destination_connection_id' => $data['destination_connection_id'],
@@ -52,16 +53,12 @@ class ScheduleService
         return $schedule->fresh();
     }
 
-
     public function runSchedule(BackupSchedule $schedule): void
     {
         $source = $schedule->sourceConnection;
         $destination = $schedule->destinationConnection;
 
-        $operation = $this->backupService->initiateBackup($source, $destination);
-
-        // Link operation to schedule
-        $operation->update(['backup_schedule_id' => $schedule->id]);
+        $this->backupService->initiateBackup($source, $destination, $schedule);
 
         // Update schedule metadata
         $schedule->update([
@@ -86,7 +83,7 @@ class ScheduleService
                 ->whereIn('status', ['pending', 'running'])
                 ->exists();
 
-            if (!$hasRunning) {
+            if (! $hasRunning) {
                 $this->runSchedule($schedule);
                 $count++;
             }
@@ -127,6 +124,7 @@ class ScheduleService
     public function calculateNextRun(string $cronExpression): \DateTime
     {
         $cron = new CronExpression($cronExpression);
+
         return $cron->getNextRunDate();
     }
 }

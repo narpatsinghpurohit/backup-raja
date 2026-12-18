@@ -20,6 +20,14 @@ export const CONNECTION_TECHNOLOGIES: TechnologyConfig[] = [
     color: 'bg-green-500',
   },
   {
+    type: 'neo4j',
+    name: 'Neo4j',
+    description: 'Graph database, backed up over SSH',
+    category: 'source',
+    icon: 'Database',
+    color: 'bg-sky-500',
+  },
+  {
     type: 's3',
     name: 'Amazon S3',
     description: 'S3 bucket as data source',
@@ -58,6 +66,7 @@ export const CONNECTION_TECHNOLOGIES: TechnologyConfig[] = [
 export const getTypeLabel = (type: string): string => {
   const labels: Record<string, string> = {
     mongodb: 'MongoDB',
+    neo4j: 'Neo4j',
     s3: 'S3',
     google_drive: 'Google Drive',
     s3_destination: 'S3',
@@ -87,6 +96,13 @@ export const PATH_FIELDS_BY_TYPE: Record<string, PathFieldConfig[]> = {
       field: 'database',
       label: 'Database Name',
       helpText: 'Change this to connect to a different database with the same credentials',
+    },
+  ],
+  neo4j: [
+    {
+      field: 'host',
+      label: 'Server Host',
+      helpText: 'Change this to connect to a different server. For security, the key or password has to be entered again',
     },
   ],
   s3: [

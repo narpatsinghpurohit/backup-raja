@@ -4,13 +4,17 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Connection extends Model
 {
     use HasFactory;
 
+    public const SOURCE_TYPES = ['s3', 'mongodb', 'neo4j'];
+
     protected $fillable = [
+        'user_id',
         'name',
         'type',
         'credentials',
@@ -18,11 +22,23 @@ class Connection extends Model
         'last_validated_at',
     ];
 
+    /**
+     * Credentials must never reach the browser just because a connection was serialized.
+     */
+    protected $hidden = [
+        'credentials',
+    ];
+
     protected $casts = [
         'credentials' => 'encrypted:array',
         'is_active' => 'boolean',
         'last_validated_at' => 'datetime',
     ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     public function sourceBackupOperations(): HasMany
     {

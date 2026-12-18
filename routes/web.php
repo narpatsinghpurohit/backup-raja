@@ -49,6 +49,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/', [\App\Http\Controllers\LocalStorageFolderController::class, 'store'])->name('local-storage.folders.store');
     });
 
+    // Neo4j server identity check
+    Route::post('api/neo4j/fingerprint', \App\Http\Controllers\Neo4jFingerprintController::class)->middleware('throttle:20,1')->name('neo4j.fingerprint');
+
     // Connection Management Routes
     Route::get('connections/create/google-drive', [\App\Http\Controllers\ConnectionController::class, 'createGoogleDrive'])->name('connections.create.google-drive');
     Route::get('connections/{connection}/duplicate', [\App\Http\Controllers\ConnectionController::class, 'duplicate'])->name('connections.duplicate');

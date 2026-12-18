@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Copy } from 'lucide-react';
 import { useState } from 'react';
 import { FolderPickerButton } from '@/components/connections/FolderPickerButton';
+import { NEO4J_DEFAULTS, Neo4jFields, pickNeo4jCredentials } from '@/components/connections/Neo4jFields';
 import { LocalStorageFolderPickerButton } from '@/components/connections/LocalStorageFolderPickerButton';
 import type { GoogleDriveFolder } from '@/types/google-drive';
 import type { LocalStorageFolder } from '@/types/local-storage';
@@ -55,7 +56,8 @@ export default function Edit({ connection }: Props) {
       folder_id: connection.credentials?.folder_id || '',
       disk: connection.credentials?.disk || 'local',
       path: connection.credentials?.path || 'backups',
-    },
+      ...(connection.type === 'neo4j' ? { ...NEO4J_DEFAULTS, ...connection.credentials } : {}),
+    } as Record<string, string>,
   });
   const [updateCredentials, setUpdateCredentials] = useState(false);
   const [selectedFolderPath, setSelectedFolderPath] = useState<string | null>(null);
@@ -126,6 +128,8 @@ export default function Edit({ connection }: Props) {
           uri: formData.credentials.uri,
           database: formData.credentials.database,
         };
+      } else if (connection.type === 'neo4j') {
+        filteredCredentials = pickNeo4jCredentials(formData.credentials);
       } else if (connection.type === 'google_drive') {
         filteredCredentials = {
           access_token: formData.credentials.access_token,
@@ -165,6 +169,7 @@ export default function Edit({ connection }: Props) {
     const labels: Record<string, string> = {
       s3: 'S3 Source',
       mongodb: 'MongoDB',
+      neo4j: 'Neo4j',
       google_drive: 'Google Drive',
       s3_destination: 'S3 Destination',
       local_storage: 'Server Storage',
@@ -410,6 +415,15 @@ export default function Edit({ connection }: Props) {
                           {errors['credentials.database'] && <p className="text-sm text-red-500">{errors['credentials.database']}</p>}
                         </div>
                       </>
+                    )}
+
+                    {connection.type === 'neo4j' && (
+                      <Neo4jFields
+                        credentials={formData.credentials}
+                        errors={errors as Record<string, string>}
+                        onChange={handleCredentialChange}
+                        hasSavedSecret
+                      />
                     )}
 
                     {connection.type === 'google_drive' && (

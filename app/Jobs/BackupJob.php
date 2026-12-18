@@ -27,10 +27,20 @@ class BackupJob implements ShouldQueue
 
     public function __construct(
         public BackupOperation $operation
-    ) {}
+    ) {
+        // Every attempt takes Neo4j offline, so do not retry without being asked
+        if ($operation->sourceConnection?->type === 'neo4j') {
+            $this->tries = 1;
+        }
+    }
 
     public function handle(BackupExecutor $executor, LogService $logService): void
     {
+        // Cancelled while it was still waiting in the queue
+        if ($this->operation->status === 'cancelled') {
+            return;
+        }
+
         $startTime = microtime(true);
         
         try {
@@ -50,6 +60,9 @@ class BackupJob implements ShouldQueue
             if ($source->type === 'mongodb') {
                 $logService->log($this->operation, 'info', "Database: {$source->credentials['database']}");
                 $logService->log($this->operation, 'info', "Connection URI: " . $this->maskUri($source->credentials['uri']));
+            } elseif ($source->type === 'neo4j') {
+                $logService->log($this->operation, 'info', "Server: {$source->credentials['host']}");
+                $logService->log($this->operation, 'info', "Database: {$source->credentials['database']}");
             } elseif ($source->type === 's3') {
                 $logService->log($this->operation, 'info', "Bucket: {$source->credentials['bucket']}");
                 $logService->log($this->operation, 'info', "Region: {$source->credentials['region']}");
