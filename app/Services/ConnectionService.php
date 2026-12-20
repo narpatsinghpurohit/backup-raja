@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\BackupPair;
 use App\Models\Connection;
 use App\Services\Neo4j\Neo4jCredentials;
 use App\Services\Validators\ConnectionValidatorFactory;
@@ -17,6 +18,10 @@ class ConnectionService
     {
         if ($data['type'] === 'neo4j') {
             $data['credentials'] = Neo4jCredentials::normalize($data['credentials']);
+        }
+
+        if ($data['type'] === 'local_storage') {
+            $data['credentials']['path'] = UserStorageFolder::toStored(auth()->user(), $data['credentials']['path']);
         }
 
         // Validate credentials before creating
@@ -63,6 +68,15 @@ class ConnectionService
             $saved = $connection->type === 'neo4j' ? $connection->credentials : [];
             $data['credentials'] = Neo4jCredentials::merge($newCredentials, $saved);
             $shouldValidate = true;
+        } elseif ($type === 'local_storage' && $newCredentials) {
+            $saved = $connection->type === 'local_storage' ? $connection->credentials : [];
+            $sameDisk = ($saved['disk'] ?? null) === $newCredentials['disk'];
+            $data['credentials']['path'] = UserStorageFolder::toStored(
+                $connection->user,
+                $newCredentials['path'],
+                $sameDisk ? $saved['path'] : null
+            );
+            $shouldValidate = true;
         } elseif (isset($data['credentials'])) {
             $shouldValidate = true;
         }
@@ -86,6 +100,8 @@ class ConnectionService
 
     public function deleteConnection(Connection $connection): void
     {
+        $this->ensureNotUsedByPairs($connection);
+
         // Check for ANY backup operations (including completed ones due to foreign key constraints)
         $totalSourceBackups = $connection->sourceBackupOperations()->count();
         $totalDestinationBackups = $connection->destinationBackupOperations()->count();
@@ -104,6 +120,24 @@ class ConnectionService
         }
 
         $connection->delete();
+    }
+
+    /**
+     * Pairs and the backups they made need both of their connections
+     */
+    private function ensureNotUsedByPairs(Connection $connection): void
+    {
+        $pairs = BackupPair::query()
+            ->where('source_connection_id', $connection->id)
+            ->orWhere('destination_connection_id', $connection->id)
+            ->orWhereHas('runs', fn ($query) => $query
+                ->where('source_connection_id', $connection->id)
+                ->orWhere('destination_connection_id', $connection->id))
+            ->pluck('name');
+
+        if ($pairs->isNotEmpty()) {
+            throw new \Exception("Cannot delete connection. It is used by these pairs or their backups: {$pairs->join(', ')}.");
+        }
     }
 
     public function validateConnection(Connection $connection): bool

@@ -180,6 +180,27 @@ Navigate to **Backups** → **New Backup**
 3. Click **Start Backup**
 4. Watch it happen in real-time! 🎬
 
+### Pairs: Set Up Once, Back Up With One Click
+
+A pair joins a source to a destination, with its own schedule and retention, so you never pick them again.
+
+1. Navigate to **Pairs** → **New pair**
+2. Choose what to back up and where to save it
+3. For MongoDB, keep **Whole cluster** or tick the databases you want
+4. Click **Create and back up now**
+
+Every backup is a folder with one file per database, and each file can be restored by itself:
+
+```
+backups/production-cluster/2026-12-19_02-00-00/
+├── auth.tar.gz
+├── orders.tar.gz
+└── payments.tar.gz
+```
+
+A whole cluster needs a MongoDB user that can read every database, for example with the built-in `backup` role.
+Restoring needs the `restore` role. Pairs need the queue worker and the scheduler to be running.
+
 ### 3. Restore Backup
 
 1. Navigate to a completed backup

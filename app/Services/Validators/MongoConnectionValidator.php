@@ -30,7 +30,7 @@ class MongoConnectionValidator implements ConnectionValidatorInterface
             if (str_starts_with($credentials['uri'], 'mongodb+srv://')) {
                 $uriOptions['tls'] = true;
                 // Try to use system CA bundle, or allow insecure for local dev
-                $caBundlePath = $this->findCaBundle();
+                $caBundlePath = self::findCaBundle();
                 if ($caBundlePath) {
                     $uriOptions['tlsCAFile'] = $caBundlePath;
                 } else {
@@ -55,7 +55,7 @@ class MongoConnectionValidator implements ConnectionValidatorInterface
     /**
      * Find the CA certificate bundle on the system
      */
-    private function findCaBundle(): ?string
+    public static function findCaBundle(): ?string
     {
         $possiblePaths = [
             // macOS with Homebrew

@@ -10,17 +10,18 @@ Route::get('/', function () {
     ]);
 })->name('home');
 
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('dashboard', function () {
-        $connections = \App\Models\Connection::count();
-        $recentBackups = \App\Models\BackupOperation::with(['sourceConnection', 'destinationConnection'])
+Route::middleware(['auth', 'verified', \App\Http\Middleware\EnsureOwner::class])->group(function () {
+    Route::get('dashboard', function (\Illuminate\Http\Request $request) {
+        $user = $request->user();
+        $connections = $user->connections()->count();
+        $recentBackups = $user->backupOperations()->with(['sourceConnection', 'destinationConnection'])
             ->orderBy('created_at', 'desc')
             ->limit(5)
             ->get();
         $stats = [
-            'total_backups' => \App\Models\BackupOperation::count(),
-            'successful_backups' => \App\Models\BackupOperation::where('status', 'completed')->count(),
-            'failed_backups' => \App\Models\BackupOperation::where('status', 'failed')->count(),
+            'total_backups' => $user->backupOperations()->count(),
+            'successful_backups' => $user->backupOperations()->where('status', 'completed')->count(),
+            'failed_backups' => $user->backupOperations()->where('status', 'failed')->count(),
             'total_connections' => $connections,
         ];
 
@@ -55,7 +56,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Connection Management Routes
     Route::get('connections/create/google-drive', [\App\Http\Controllers\ConnectionController::class, 'createGoogleDrive'])->name('connections.create.google-drive');
     Route::get('connections/{connection}/duplicate', [\App\Http\Controllers\ConnectionController::class, 'duplicate'])->name('connections.duplicate');
-    Route::resource('connections', \App\Http\Controllers\ConnectionController::class);
+    Route::resource('connections', \App\Http\Controllers\ConnectionController::class)->except('show');
 
     // Backup Management Routes
     Route::resource('backups', \App\Http\Controllers\BackupController::class)->only(['index', 'create', 'store', 'show']);
@@ -73,6 +74,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('schedules', \App\Http\Controllers\ScheduleController::class);
     Route::post('schedules/{schedule}/toggle', [\App\Http\Controllers\ScheduleController::class, 'toggle'])->name('schedules.toggle');
     Route::post('schedules/{schedule}/run', [\App\Http\Controllers\ScheduleController::class, 'runNow'])->name('schedules.run');
+
+    // Pair Routes: a source and a destination joined once
+    Route::get('pairs/sources/{connection}/databases', [\App\Http\Controllers\Pairs\PairSourceController::class, 'databases'])->name('pairs.sources.databases');
+    Route::post('pairs/sources', [\App\Http\Controllers\Pairs\PairSourceController::class, 'store'])->name('pairs.sources.store');
+    Route::resource('pairs', \App\Http\Controllers\Pairs\PairController::class);
+    Route::post('pairs/{pair}/run', [\App\Http\Controllers\Pairs\PairController::class, 'run'])->name('pairs.run');
+    Route::post('pairs/{pair}/toggle', [\App\Http\Controllers\Pairs\PairController::class, 'toggle'])->name('pairs.toggle');
+    Route::scopeBindings()->group(function () {
+        Route::post('pairs/{pair}/runs/{run}/retry', [\App\Http\Controllers\Pairs\PairController::class, 'retry'])->name('pairs.runs.retry');
+        Route::post('pairs/{pair}/runs/{run}/stop', [\App\Http\Controllers\Pairs\PairController::class, 'stop'])->name('pairs.runs.stop');
+        Route::post('pairs/{pair}/runs/{run}/restores', [\App\Http\Controllers\Pairs\PairRestoreController::class, 'store'])->name('pairs.restores.store');
+    });
+    Route::get('pairs/{pair}/restores/{restore}', [\App\Http\Controllers\Pairs\PairRestoreController::class, 'show'])->name('pairs.restores.show');
 
     // Retention Settings Routes
     Route::get('settings/retention', [\App\Http\Controllers\RetentionSettingsController::class, 'index'])->name('settings.retention');

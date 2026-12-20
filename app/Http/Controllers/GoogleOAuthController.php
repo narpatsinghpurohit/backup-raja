@@ -26,7 +26,8 @@ class GoogleOAuthController extends Controller
 
         // Store connection ID if re-authenticating an existing connection
         if ($request->has('connection_id')) {
-            session(['google_oauth_connection_id' => $request->query('connection_id')]);
+            $connection = $request->user()->connections()->findOrFail($request->query('connection_id'));
+            session(['google_oauth_connection_id' => $connection->id]);
         } else {
             session()->forget('google_oauth_connection_id');
         }
@@ -71,7 +72,7 @@ class GoogleOAuthController extends Controller
             // Check if this is a re-authentication for an existing connection
             $connectionId = session('google_oauth_connection_id');
             if ($connectionId) {
-                $connection = \App\Models\Connection::find($connectionId);
+                $connection = $request->user()->connections()->find($connectionId);
                 if ($connection && $connection->type === 'google_drive') {
                     // Update existing connection with new tokens
                     $credentials = $connection->credentials;

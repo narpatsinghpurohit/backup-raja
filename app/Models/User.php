@@ -61,6 +61,11 @@ class User extends Authenticatable
         return $this->hasMany(BackupSchedule::class);
     }
 
+    public function backupPairs(): HasMany
+    {
+        return $this->hasMany(BackupPair::class);
+    }
+
     public function backupOperations(): HasMany
     {
         return $this->hasMany(BackupOperation::class);

@@ -15,3 +15,7 @@ Schedule::command('backups:cleanup')->daily()->at('03:00');
 
 // Run scheduled backups every minute
 Schedule::command('backups:run-scheduled')->everyMinute();
+
+// Pairs have their own schedules and their own cleanup
+Schedule::command('pairs:run-scheduled')->everyMinute();
+Schedule::command('pairs:cleanup')->daily()->at('03:30');
