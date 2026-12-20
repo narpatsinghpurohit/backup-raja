@@ -175,7 +175,7 @@ class GoogleDriveFolderController extends Controller
         // If no session tokens, try to get from connection_id parameter (query or body)
         $connectionId = request()->query('connection_id') ?? request()->input('connection_id');
         if ($connectionId) {
-            $connection = Connection::where('id', $connectionId)
+            $connection = request()->user()->connections()->where('id', $connectionId)
                 ->where('type', 'google_drive')
                 ->first();
             

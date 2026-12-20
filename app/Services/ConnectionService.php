@@ -19,6 +19,10 @@ class ConnectionService
             $data['credentials'] = Neo4jCredentials::normalize($data['credentials']);
         }
 
+        if ($data['type'] === 'local_storage') {
+            $data['credentials']['path'] = UserStorageFolder::toStored(auth()->user(), $data['credentials']['path']);
+        }
+
         // Validate credentials before creating
         $this->testCredentials($data['type'], $data['credentials']);
 
@@ -62,6 +66,15 @@ class ConnectionService
         } elseif ($type === 'neo4j' && $newCredentials) {
             $saved = $connection->type === 'neo4j' ? $connection->credentials : [];
             $data['credentials'] = Neo4jCredentials::merge($newCredentials, $saved);
+            $shouldValidate = true;
+        } elseif ($type === 'local_storage' && $newCredentials) {
+            $saved = $connection->type === 'local_storage' ? $connection->credentials : [];
+            $sameDisk = ($saved['disk'] ?? null) === $newCredentials['disk'];
+            $data['credentials']['path'] = UserStorageFolder::toStored(
+                $connection->user,
+                $newCredentials['path'],
+                $sameDisk ? $saved['path'] : null
+            );
             $shouldValidate = true;
         } elseif (isset($data['credentials'])) {
             $shouldValidate = true;

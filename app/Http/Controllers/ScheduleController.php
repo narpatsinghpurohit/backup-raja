@@ -70,7 +70,7 @@ class ScheduleController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:255|unique:backup_schedules,name',
+            'name' => ['required', 'string', 'max:255', $this->uniqueName($request)],
             'source_connection_id' => ['required', $this->ownConnection($request)],
             'destination_connection_id' => ['required', $this->ownConnection($request)],
             'frequency_preset' => 'required|in:hourly,daily,weekly,monthly,custom',
@@ -132,7 +132,7 @@ class ScheduleController extends Controller
         }
 
         $validated = $request->validate([
-            'name' => 'required|string|max:255|unique:backup_schedules,name,'.$schedule->id,
+            'name' => ['required', 'string', 'max:255', $this->uniqueName($request)->ignore($schedule)],
             'source_connection_id' => ['required', $this->ownConnection($request)],
             'destination_connection_id' => ['required', $this->ownConnection($request)],
             'frequency_preset' => 'required|in:hourly,daily,weekly,monthly,custom',
@@ -186,6 +186,12 @@ class ScheduleController extends Controller
 
         return redirect()->route('schedules.show', $schedule)
             ->with('success', 'Backup initiated');
+    }
+
+    /** Unique among the user's own schedules, so the answer says nothing about those of others. */
+    private function uniqueName(Request $request): \Illuminate\Validation\Rules\Unique
+    {
+        return Rule::unique('backup_schedules', 'name')->where('user_id', $request->user()->id);
     }
 
     private function ownConnection(Request $request): \Illuminate\Validation\Rules\Exists

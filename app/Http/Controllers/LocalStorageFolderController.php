@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\LocalStorageService;
+use App\Services\UserStorageFolder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -27,8 +28,9 @@ class LocalStorageFolderController extends Controller
         $path = $request->query('path', '');
 
         try {
-            $folders = $this->storageService->listFolders($disk, $path);
-            return response()->json(['folders' => $folders]);
+            $folders = $this->storageService->listFolders($disk, $this->ownPath($request, $path));
+
+            return response()->json(['folders' => array_map(fn ($folder) => $this->shown($request, $folder), $folders)]);
         } catch (\InvalidArgumentException $e) {
             return response()->json(['error' => $e->getMessage()], 400);
         } catch (\Exception $e) {
@@ -53,8 +55,9 @@ class LocalStorageFolderController extends Controller
         $name = $request->input('name');
 
         try {
-            $folder = $this->storageService->createFolder($disk, $parentPath, $name);
-            return response()->json(['folder' => $folder], 201);
+            $folder = $this->storageService->createFolder($disk, $this->ownPath($request, $parentPath), $name);
+
+            return response()->json(['folder' => $this->shown($request, $folder)], 201);
         } catch (\InvalidArgumentException $e) {
             return response()->json(['error' => $e->getMessage()], 400);
         } catch (\RuntimeException $e) {
@@ -62,5 +65,19 @@ class LocalStorageFolderController extends Controller
         } catch (\Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
+    }
+
+    /** Users browse only their own part of the disk. */
+    private function ownPath(Request $request, ?string $path): string
+    {
+        return UserStorageFolder::toStored($request->user(), $path ?? '');
+    }
+
+    private function shown(Request $request, array $folder): array
+    {
+        $path = UserStorageFolder::toShown($request->user(), $folder['id']);
+        $parent = dirname($path);
+
+        return [...$folder, 'id' => $path, 'path' => "/{$path}", 'parentPath' => $parent === '.' ? null : $parent];
     }
 }

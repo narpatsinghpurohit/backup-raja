@@ -31,3 +31,7 @@ composer.lock
 **/caddy
 frankenphp
 frankenphp-worker.php
+
+# Database dumps hold everybody's data
+*.dump
+/dump.sql

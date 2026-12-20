@@ -10,17 +10,18 @@ Route::get('/', function () {
     ]);
 })->name('home');
 
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('dashboard', function () {
-        $connections = \App\Models\Connection::count();
-        $recentBackups = \App\Models\BackupOperation::with(['sourceConnection', 'destinationConnection'])
+Route::middleware(['auth', 'verified', \App\Http\Middleware\EnsureOwner::class])->group(function () {
+    Route::get('dashboard', function (\Illuminate\Http\Request $request) {
+        $user = $request->user();
+        $connections = $user->connections()->count();
+        $recentBackups = $user->backupOperations()->with(['sourceConnection', 'destinationConnection'])
             ->orderBy('created_at', 'desc')
             ->limit(5)
             ->get();
         $stats = [
-            'total_backups' => \App\Models\BackupOperation::count(),
-            'successful_backups' => \App\Models\BackupOperation::where('status', 'completed')->count(),
-            'failed_backups' => \App\Models\BackupOperation::where('status', 'failed')->count(),
+            'total_backups' => $user->backupOperations()->count(),
+            'successful_backups' => $user->backupOperations()->where('status', 'completed')->count(),
+            'failed_backups' => $user->backupOperations()->where('status', 'failed')->count(),
             'total_connections' => $connections,
         ];
 
@@ -55,7 +56,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Connection Management Routes
     Route::get('connections/create/google-drive', [\App\Http\Controllers\ConnectionController::class, 'createGoogleDrive'])->name('connections.create.google-drive');
     Route::get('connections/{connection}/duplicate', [\App\Http\Controllers\ConnectionController::class, 'duplicate'])->name('connections.duplicate');
-    Route::resource('connections', \App\Http\Controllers\ConnectionController::class);
+    Route::resource('connections', \App\Http\Controllers\ConnectionController::class)->except('show');
 
     // Backup Management Routes
     Route::resource('backups', \App\Http\Controllers\BackupController::class)->only(['index', 'create', 'store', 'show']);

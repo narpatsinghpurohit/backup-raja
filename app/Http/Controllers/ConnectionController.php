@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateConnectionRequest;
 use App\Models\Connection;
 use App\Services\ConnectionService;
 use App\Services\Neo4j\Neo4jCredentials;
+use App\Services\UserStorageFolder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -127,7 +128,7 @@ class ConnectionController extends Controller
         } elseif ($connection->type === 'local_storage') {
             $safeCredentials = [
                 'disk' => $credentials['disk'] ?? 'local',
-                'path' => $credentials['path'] ?? 'backups',
+                'path' => UserStorageFolder::toShown($connection->user, $credentials['path'] ?? 'backups'),
             ];
         }
 
@@ -172,6 +173,8 @@ class ConnectionController extends Controller
         // Except server logins: those have to be entered again
         if ($connection->type === 'neo4j') {
             $credentials = Neo4jCredentials::withoutSecrets($credentials);
+        } elseif ($connection->type === 'local_storage') {
+            $credentials['path'] = UserStorageFolder::toShown($connection->user, $credentials['path'] ?? 'backups');
         }
 
         return Inertia::render('Connections/Duplicate', [

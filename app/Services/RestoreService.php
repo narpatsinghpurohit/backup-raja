@@ -6,7 +6,6 @@ use App\Jobs\RestoreJob;
 use App\Models\BackupOperation;
 use App\Models\Connection;
 use App\Models\RestoreOperation;
-use Illuminate\Support\Collection;
 
 class RestoreService
 {
@@ -25,12 +24,5 @@ class RestoreService
         RestoreJob::dispatch($operation);
 
         return $operation;
-    }
-
-    public function getRestoreHistory(): Collection
-    {
-        return RestoreOperation::with(['backupOperation', 'destinationConnection'])
-            ->orderBy('created_at', 'desc')
-            ->get();
     }
 }
