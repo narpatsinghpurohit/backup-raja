@@ -75,6 +75,19 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\EnsureOwner::class])
     Route::post('schedules/{schedule}/toggle', [\App\Http\Controllers\ScheduleController::class, 'toggle'])->name('schedules.toggle');
     Route::post('schedules/{schedule}/run', [\App\Http\Controllers\ScheduleController::class, 'runNow'])->name('schedules.run');
 
+    // Pair Routes: a source and a destination joined once
+    Route::get('pairs/sources/{connection}/databases', [\App\Http\Controllers\Pairs\PairSourceController::class, 'databases'])->name('pairs.sources.databases');
+    Route::post('pairs/sources', [\App\Http\Controllers\Pairs\PairSourceController::class, 'store'])->name('pairs.sources.store');
+    Route::resource('pairs', \App\Http\Controllers\Pairs\PairController::class);
+    Route::post('pairs/{pair}/run', [\App\Http\Controllers\Pairs\PairController::class, 'run'])->name('pairs.run');
+    Route::post('pairs/{pair}/toggle', [\App\Http\Controllers\Pairs\PairController::class, 'toggle'])->name('pairs.toggle');
+    Route::scopeBindings()->group(function () {
+        Route::post('pairs/{pair}/runs/{run}/retry', [\App\Http\Controllers\Pairs\PairController::class, 'retry'])->name('pairs.runs.retry');
+        Route::post('pairs/{pair}/runs/{run}/stop', [\App\Http\Controllers\Pairs\PairController::class, 'stop'])->name('pairs.runs.stop');
+        Route::post('pairs/{pair}/runs/{run}/restores', [\App\Http\Controllers\Pairs\PairRestoreController::class, 'store'])->name('pairs.restores.store');
+    });
+    Route::get('pairs/{pair}/restores/{restore}', [\App\Http\Controllers\Pairs\PairRestoreController::class, 'show'])->name('pairs.restores.show');
+
     // Retention Settings Routes
     Route::get('settings/retention', [\App\Http\Controllers\RetentionSettingsController::class, 'index'])->name('settings.retention');
     Route::put('settings/retention', [\App\Http\Controllers\RetentionSettingsController::class, 'update'])->name('settings.retention.update');

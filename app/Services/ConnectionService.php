@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\BackupPair;
 use App\Models\Connection;
 use App\Services\Neo4j\Neo4jCredentials;
 use App\Services\Validators\ConnectionValidatorFactory;
@@ -99,6 +100,8 @@ class ConnectionService
 
     public function deleteConnection(Connection $connection): void
     {
+        $this->ensureNotUsedByPairs($connection);
+
         // Check for ANY backup operations (including completed ones due to foreign key constraints)
         $totalSourceBackups = $connection->sourceBackupOperations()->count();
         $totalDestinationBackups = $connection->destinationBackupOperations()->count();
@@ -117,6 +120,24 @@ class ConnectionService
         }
 
         $connection->delete();
+    }
+
+    /**
+     * Pairs and the backups they made need both of their connections
+     */
+    private function ensureNotUsedByPairs(Connection $connection): void
+    {
+        $pairs = BackupPair::query()
+            ->where('source_connection_id', $connection->id)
+            ->orWhere('destination_connection_id', $connection->id)
+            ->orWhereHas('runs', fn ($query) => $query
+                ->where('source_connection_id', $connection->id)
+                ->orWhere('destination_connection_id', $connection->id))
+            ->pluck('name');
+
+        if ($pairs->isNotEmpty()) {
+            throw new \Exception("Cannot delete connection. It is used by these pairs or their backups: {$pairs->join(', ')}.");
+        }
     }
 
     public function validateConnection(Connection $connection): bool
